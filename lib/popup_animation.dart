@@ -10,6 +10,9 @@ Widget _animatedTimePicker(
 }) {
   final animation = ModalRoute.of(context)!.animation!;
   final base = Theme.of(context);
+  if (base.appearance == AppTheme.pastel) {
+    return _MilkTimePicker(initialTime: initialTime, helpText: helpText);
+  }
   final cyberpunk = base.appearance == AppTheme.cyberpunk;
   final surface = base.dialogTheme.backgroundColor ?? base.colorScheme.surface;
   final frame = base.dialogTheme.shape! as RoundedRectangleBorder;
@@ -31,9 +34,7 @@ Widget _animatedTimePicker(
                   surface: surface,
                   reminder: true,
                 )
-              : (base.appearance == AppTheme.pastel ||
-                          base.appearance == AppTheme.sv) &&
-                      animation.isCompleted
+              : base.appearance == AppTheme.sv && animation.isCompleted
                   ? frame
                   : _DrawnPopupFrame(
                       frame.side,

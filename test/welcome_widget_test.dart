@@ -51,7 +51,9 @@ void main() {
         find.byKey(const ValueKey('implemented-changes-title')),
         findsOneWidget,
       );
-      expect(find.text('Fixed asterisks in Notes and updated the app icon.'),
+      expect(find.text('Redesigned Blue milk and engraved its reminder clock.'),
+          findsOneWidget);
+      expect(find.text('Added a calendar for checklists and reminders.'),
           findsOneWidget);
       expect(find.textContaining('Improved Pastel contrast'), findsNothing);
       expect(find.text('read less'), findsOneWidget);

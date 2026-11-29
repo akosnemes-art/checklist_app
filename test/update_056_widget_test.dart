@@ -244,7 +244,7 @@ void main() {
     final drawerGlyph =
         find.descendant(of: drawer, matching: find.byIcon(Icons.menu_rounded));
     final icon = tester.widget<Icon>(drawerGlyph);
-    expect(icon.color, const Color(0xFF536479));
+    expect(icon.color, const Color(0xFF586982));
     expect(icon.shadows, isNull);
     final travel =
         find.ancestor(of: drawer, matching: _key('pastel-press-travel'));
@@ -275,13 +275,13 @@ void main() {
     expect(date.dayBackgroundColor!.resolve({WidgetState.selected}), isNotNull);
     expect(
       theme.outlinedButtonTheme.style!.foregroundColor!.resolve({}),
-      const Color(0xFF536479),
+      const Color(0xFF586982),
     );
     await _tap(tester, find.text('cancel'));
 
     await _tap(tester, find.byTooltip('open menu'));
     final create = tester.widget<FilledButton>(_key('sidebar-create-button'));
-    expect(create.style!.backgroundColor!.resolve({}), const Color(0xFFE8FDF6));
+    expect(create.style!.backgroundColor!.resolve({}), const Color(0xFFE0F5FA));
     await _tap(tester, _key('settings-toggle'));
     await _tap(tester, _key('settings-about'));
     await _tap(tester, _key('about-credits'));
@@ -317,7 +317,7 @@ void main() {
     expect(
         x(chevron), closeTo(x(_key('sidebar-checklist-settings').first), .001));
     expect(tester.getSize(chevron), const Size.square(32));
-    expect(tester.widget<Drawer>(find.byType(Drawer)).elevation, 0);
+    expect(tester.widget<Drawer>(find.byType(Drawer)).elevation, 8);
     final fullDivider = _key('settings-expanding-line');
     expect(tester.getRect(fullDivider).left, 0);
     expect(tester.getSize(fullDivider).width,
@@ -437,13 +437,13 @@ void main() {
       final button =
           tester.widget<FilledButton>(_key('category-$action-button'));
       expect(
-          button.style!.backgroundColor!.resolve({}), const Color(0xFFE8FDF6));
+          button.style!.backgroundColor!.resolve({}), const Color(0xFFF0F4FC));
       expect(
-          button.style!.foregroundColor!.resolve({}), const Color(0xFF536479));
+          button.style!.foregroundColor!.resolve({}), const Color(0xFF586982));
       expect(button.style!.side!.resolve({}), BorderSide.none);
     }
     final cancel = tester.widget<TextButton>(_key('category-cancel-button'));
-    expect(cancel.style!.foregroundColor!.resolve({}), const Color(0xFF536479));
+    expect(cancel.style!.foregroundColor!.resolve({}), const Color(0xFF586982));
     await _tap(tester, _key('category-cancel-button'));
     expect(popup, findsNothing);
     expect(tester.takeException(), isNull);
@@ -489,7 +489,7 @@ void main() {
     expect(track, findsOneWidget);
     expect(fill, findsNothing);
     final dynamic recess = tester.widget<CustomPaint>(track).painter;
-    expect(recess.colour, const Color(0xFFE8FDF6));
+    expect(recess.colour, const Color(0xFFE0F5FA));
     expect(recess.depth, 1);
 
     final mark =
@@ -512,9 +512,9 @@ void main() {
       of: _key('task-row-linked'),
       matching: _key('pastel-beveled-surface'),
     );
-    expect(face(row).color, const Color(0xFFE8FDF6));
+    expect(face(row).color, const Color(0xFFF0F4FC));
     final gradient = face(fill).gradient! as LinearGradient;
-    expect(gradient.colors, [const Color(0xFF9C72ED), const Color(0xFFAF96F4)]);
+    expect(gradient.colors, [const Color(0xFFCBB9F2), const Color(0xFFA68BE8)]);
     expect(find.ancestor(of: fill, matching: find.byType(ClipRRect)),
         findsAtLeastNWidgets(1));
     expect(tester.getSize(fill).width,
@@ -550,9 +550,9 @@ void main() {
         {'id': 'bright', 'name': 'Sunshine', 'colorValue': yellow.toARGB32()},
       ]),
     });
-    const muted = Color(0xFF536479);
+    const muted = Color(0xFF586982);
     final composer = tester.widget<TextField>(find.byType(TextField));
-    expect(composer.decoration!.hintStyle!.color, const Color(0xFF899095));
+    expect(composer.decoration!.hintStyle!.color, const Color(0xFF68788F));
     final dynamic focusBorder = composer.decoration!.focusedBorder;
     expect(focusBorder.focused, isTrue);
     final dots = find.descendant(
@@ -587,7 +587,7 @@ void main() {
         BorderRadius.circular(2.5));
     final priorityText =
         find.descendant(of: priority, matching: find.text('medium'));
-    const clay = Color(0xFFE8FDF6);
+    const clay = Color(0xFFF0F4FC);
     expect(contrast(textColour(priorityText), Color.alphaBlend(tint, clay)),
         greaterThanOrEqualTo(4.5));
 

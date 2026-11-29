@@ -21,6 +21,13 @@ const welcomeMessage = 'You are using CHECKLIST version {version} '
     '(build {build}).\n\nDesigned by Ákos Nemes using Codex AI.';
 
 const _hungarian = <String, String>{
+  "Redesigned Blue milk and engraved its reminder clock.":
+      "Megújult a Blue milk téma, az emlékeztető órája pedig vésett számokat kapott.",
+  "calendar": "naptár",
+  "new entry": "új bejegyzés",
+  "open it": "megnyitás",
+  "Added a calendar for checklists and reminders.":
+      "Naptárat adtam a listákhoz és az emlékeztetőkhöz.",
   "Fixed asterisks in Notes and updated the app icon.":
       "Javítottam a csillagok kezelését a jegyzetekben és frissítettem az alkalmazás ikonját.",
   "Notes now saves pending edits when you leave the app.":

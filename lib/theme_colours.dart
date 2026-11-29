@@ -340,7 +340,7 @@ Color _sidebarColour(AppTheme appearance, bool notes) {
   return switch (appearance) {
     AppTheme.boi => notes ? _notesSidebar : _checklistSidebar,
     AppTheme.pencil => _lightSidebar,
-    AppTheme.pastel => _milkBackground,
+    AppTheme.pastel => _milkSidebar,
     AppTheme.copper ||
     AppTheme.blackMetal =>
       appearance._metalPalette!.sidebar(notes),
@@ -355,7 +355,7 @@ Color _createButtonColour(AppTheme appearance, bool notes) {
   return switch (appearance) {
     AppTheme.boi => notes ? _deepBlueButton : _darkPurpleButton,
     AppTheme.pencil => _lightControl,
-    AppTheme.pastel => _milkBackground,
+    AppTheme.pastel => notes ? _milkSurface : _milkAqua,
     AppTheme.copper ||
     AppTheme.blackMetal =>
       appearance._metalPalette!.button(notes),
@@ -375,7 +375,7 @@ Map<_ThemeColour, Color> _themeColourDefaults(AppTheme appearance, bool notes) {
       (pencil
           ? _lightControl
           : pastel
-              ? _milkLine
+              ? _milkAccent
               : _brandPurple);
   final note = metal?.notesAccent ??
       modern?.notesAccent ??
@@ -412,7 +412,7 @@ Map<_ThemeColour, Color> _themeColourDefaults(AppTheme appearance, bool notes) {
         (pencil
             ? _lightSurface
             : pastel
-                ? _milkBackground
+                ? _milkSurface
                 : _surfaceDark),
     _ThemeColour.sidebar: _sidebarColour(appearance, notes),
     _ThemeColour.text: metal?.ink ??

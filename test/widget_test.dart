@@ -530,6 +530,50 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+      'Blue milk cover crop fits the phone and uses a thin lavender guide',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'checklist.welcome.v1': true,
+      'checklist.lastSeenVersion.v1': checklistRelease,
+      'checklist.theme.v1': 'pastel',
+    });
+    tester.view.physicalSize = const Size(360, 650);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final originalPicker = FilePickerPlatform.instance;
+    FilePickerPlatform.instance =
+        _ImageFilePicker(File('Checklist_app_icon_safe.png').absolute.path);
+    addTearDown(() => FilePickerPlatform.instance = originalPicker);
+    await tester.pumpWidget(const ChecklistApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Add a cover image'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('browse'));
+    final frame = find.byKey(const ValueKey('cover-crop-frame'));
+    for (var attempt = 0; attempt < 25 && frame.evaluate().isEmpty; attempt++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 60)),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    await tester.pumpAndSettle();
+    expect(frame, findsOneWidget);
+    final size = tester.getSize(frame);
+    expect(size.width / size.height, closeTo(16 / 9, .01));
+    expect(size.width, closeTo(276, .01));
+    final decoration =
+        tester.widget<DecoratedBox>(frame).decoration as BoxDecoration;
+    expect(decoration.border,
+        Border.all(color: const Color(0xFFA68BE8), width: 1.5));
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'cancel'));
+    await tester.pumpAndSettle();
+    expect(frame, findsNothing);
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets('cover remove button hides after two seconds and tap reveals it',
       (
     tester,
@@ -668,10 +712,10 @@ void main() {
       expect(tester.getBottomLeft(settings).dy, lessThanOrEqualTo(776));
     }
 
-    expectDrawer(const Color(0xFFE8FDF6));
+    expectDrawer(const Color(0xFFEAF4FA));
     await tester.tap(find.bySemanticsLabel('NOTES'));
     await tester.pumpAndSettle();
-    expectDrawer(const Color(0xFFE8FDF6));
+    expectDrawer(const Color(0xFFEAF4FA));
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('tasks link to notes and open a scrollable note popup', (
@@ -1016,16 +1060,16 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('theme-pastel')));
     await tester.pumpAndSettle();
     modeTheme = Theme.of(tester.element(find.byType(Scaffold).first));
-    expect(modeTheme.scaffoldBackgroundColor, const Color(0xFFE8FDF6));
-    expect(modeTheme.colorScheme.surface, const Color(0xFFE8FDF6));
-    expect(modeTheme.colorScheme.secondary, const Color(0xFFE4DBF7));
+    expect(modeTheme.scaffoldBackgroundColor, const Color(0xFFE7EEF8));
+    expect(modeTheme.colorScheme.surface, const Color(0xFFF0F4FC));
+    expect(modeTheme.colorScheme.secondary, const Color(0xFFCBB9F2));
     expect(modeTheme.dividerColor, const Color(0xFFC4D0DC));
     final pastelSidebar = tester.widget<AnimatedContainer>(
       find.byKey(const ValueKey('sidebar-surface')),
     );
     expect(
       (pastelSidebar.decoration! as BoxDecoration).color,
-      const Color(0xFFE8FDF6),
+      const Color(0xFFEAF4FA),
     );
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getString('checklist.theme.v1'), 'pastel');
@@ -1043,7 +1087,7 @@ void main() {
           .widget<Container>(find.byKey(const ValueKey('priority-menu-high')))
           .decoration,
       BoxDecoration(
-          color: const Color(0xFFE31F26),
+          color: const Color(0xFFD93646),
           borderRadius: BorderRadius.circular(2.5)),
     );
     expect(
@@ -1051,7 +1095,7 @@ void main() {
           .widget<Container>(find.byKey(const ValueKey('priority-menu-normal')))
           .decoration,
       BoxDecoration(
-          color: const Color(0xFF00978D),
+          color: const Color(0xFF169FA7),
           borderRadius: BorderRadius.circular(2.5)),
     );
     expect(
@@ -1059,7 +1103,7 @@ void main() {
           .widget<Container>(find.byKey(const ValueKey('priority-menu-low')))
           .decoration,
       BoxDecoration(
-          color: const Color(0xFFB5B1D8),
+          color: const Color(0xFFB4A9D9),
           borderRadius: BorderRadius.circular(2.5)),
     );
     await tester.tapAt(const Offset(1100, 700));

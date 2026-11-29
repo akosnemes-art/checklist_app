@@ -30,8 +30,10 @@ import 'services/website_previews.dart';
 part 'black_metal_finish.dart';
 part 'appearance_motion.dart';
 part 'credits.dart';
+part 'checklist_calendar.dart';
 part 'interaction_finish.dart';
 part 'pastel_finish.dart';
+part 'milk_time_picker.dart';
 part 'sv_theme.dart';
 part 'cyberpunk_backdrop.dart';
 part 'cyberpunk_finish.dart';
@@ -63,9 +65,9 @@ const _lightSidebar = Color(0xFFD5D4D1);
 const _lightLine = Color(0xFF858C94);
 const _lightControl = Color(0xFF666B70);
 const _lightText = Color(0xFF101010);
-const _pastelPriorityHigh = Color(0xFFE31F26);
-const _pastelPriorityMedium = Color(0xFF00978D);
-const _pastelPriorityLow = Color(0xFFB5B1D8);
+const _pastelPriorityHigh = Color(0xFFD93646);
+const _pastelPriorityMedium = Color(0xFF169FA7);
+const _pastelPriorityLow = Color(0xFFB4A9D9);
 const _pencilPriorityHigh = Color(0xFF0E2F44);
 const _pencilPriorityMedium = Color(0xFF64696A);
 const _pencilPriorityLow = Color(0xFF999999);
@@ -79,11 +81,13 @@ const _sidebarContentInsets = EdgeInsets.fromLTRB(18, 0, 14, 0);
 const _settingsResizeDuration = Duration(milliseconds: 380);
 const _sidebarEntryMenuSize = 36.0;
 const _buildChanges = <String>[
-  'Fixed asterisks in Notes and updated the app icon.',
-  'Notes now saves pending edits when you leave the app.',
+  'Redesigned Blue milk and engraved its reminder clock.',
+  'Added a calendar for checklists and reminders.',
 ];
 const _implementedChanges = <String>[
   ..._buildChanges,
+  'Fixed asterisks in Notes and updated the app icon.',
+  'Notes now saves pending edits when you leave the app.',
   'Renamed Milk to Blue milk and refreshed its controls and sidebar.',
   'Updated the font credits.',
   'Redesigned Milk with matte surfaces, Manrope and lavender accents.',
@@ -171,13 +175,16 @@ Future<T?> showDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
+  bool nested = false,
 }) {
   final milk = Theme.of(context).appearance == AppTheme.pastel;
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: milk ? const Color(0x4D54718B) : Colors.black54,
+    barrierColor: milk
+        ? (nested ? _milkScrim.withValues(alpha: .15) : _milkScrim)
+        : Colors.black54,
     transitionDuration: MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : milk
@@ -541,14 +548,14 @@ class _ChecklistAppState extends State<ChecklistApp> {
       colorScheme: ColorScheme.light(
         primary: pastelAccent,
         secondary: _pastelLavender,
-        surface: _milkBackground,
+        surface: _milkSurface,
         onSurface: _milkInk,
       ),
       dividerColor: _milkLine,
       fontFamily: 'Roboto',
       inputDecorationTheme: const InputDecorationTheme(
         filled: true,
-        fillColor: _milkBackground,
+        fillColor: _milkSurface,
         hintStyle: TextStyle(color: _lightControl),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.zero,
@@ -588,13 +595,13 @@ class _ChecklistAppState extends State<ChecklistApp> {
         ),
       ),
       dialogTheme: const DialogThemeData(
-        backgroundColor: _milkBackground,
+        backgroundColor: _milkSurface,
         shape: RoundedRectangleBorder(
           side: BorderSide(color: _defaultNoteBlue, width: 2),
         ),
       ),
       popupMenuTheme: const PopupMenuThemeData(
-        color: _milkBackground,
+        color: _milkSurface,
         shape: RoundedRectangleBorder(
           side: BorderSide(color: _pastelLavender, width: 2),
         ),
@@ -1626,10 +1633,25 @@ class _ChecklistHomeState extends State<ChecklistHome>
     return notes;
   }
 
-  Future<void> _createProject() async {
+  Future<void> _openCalendar() async {
+    final result = await Navigator.of(context).push<_CalendarChoice>(
+      MaterialPageRoute(
+          builder: (_) => _ChecklistCalendar(projects: _projects)),
+    );
+    if (result == null || !mounted) return;
+    final project = result.project;
+    if (project != null) {
+      _selectProject(project);
+    } else {
+      _openChecklist();
+      await _createProject(calendarDate: result.day);
+    }
+  }
+
+  Future<void> _createProject({DateTime? calendarDate}) async {
     final project = await showDialog<ChecklistProject>(
       context: context,
-      builder: (context) => const _NewProjectDialog(),
+      builder: (context) => _NewProjectDialog(calendarDate: calendarDate),
     );
     if (project == null || !mounted) return;
     setState(() {
@@ -2032,10 +2054,10 @@ class _ChecklistHomeState extends State<ChecklistHome>
               ? null
               : Drawer(
                   width: 292,
-                  elevation: widget.isPastel ? 0 : null,
+                  elevation: widget.isPastel ? 8 : null,
                   child: mobileSidebar,
                 ),
-          drawerScrimColor: widget.isPastel ? const Color(0x3D5D748C) : null,
+          drawerScrimColor: widget.isPastel ? _milkScrim : null,
           drawerEnableOpenDragGesture: !wide,
           drawerEdgeDragWidth: 40,
           onDrawerChanged: wide
@@ -2644,35 +2666,41 @@ class _ChecklistHomeState extends State<ChecklistHome>
                   ),
                 ),
               ),
-              ClipRect(
-                child: AnimatedSize(
-                  duration:
-                      reducedMotion ? Duration.zero : _settingsResizeDuration,
-                  curve: Curves.easeInOutCubic,
-                  alignment: Alignment.topCenter,
-                  child: _settingsOpen
-                      ? AnimatedSwitcher(
-                          duration: reducedMotion
-                              ? Duration.zero
-                              : const Duration(milliseconds: 360),
-                          switchInCurve: Curves.easeIn,
-                          switchOutCurve: Curves.easeOut,
-                          transitionBuilder: (child, animation) =>
-                              FadeTransition(
-                            opacity: animation,
-                            child: widget.isPastel
-                                ? child
-                                : SizeTransition(
-                                    sizeFactor: animation,
-                                    alignment: Alignment.topCenter,
-                                    child: child,
-                                  ),
-                          ),
-                          child: _settingsContent(),
-                        )
-                      : const SizedBox.shrink(key: ValueKey('settings-closed')),
+              if (widget.isPastel && reducedMotion)
+                _settingsOpen
+                    ? _settingsContent()
+                    : const SizedBox.shrink(key: ValueKey('settings-closed'))
+              else
+                ClipRect(
+                  child: AnimatedSize(
+                    duration:
+                        reducedMotion ? Duration.zero : _settingsResizeDuration,
+                    curve: Curves.easeInOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: _settingsOpen
+                        ? AnimatedSwitcher(
+                            duration: reducedMotion
+                                ? Duration.zero
+                                : const Duration(milliseconds: 360),
+                            switchInCurve: Curves.easeIn,
+                            switchOutCurve: Curves.easeOut,
+                            transitionBuilder: (child, animation) =>
+                                FadeTransition(
+                              opacity: animation,
+                              child: widget.isPastel
+                                  ? child
+                                  : SizeTransition(
+                                      sizeFactor: animation,
+                                      alignment: Alignment.topCenter,
+                                      child: child,
+                                    ),
+                            ),
+                            child: _settingsContent(),
+                          )
+                        : const SizedBox.shrink(
+                            key: ValueKey('settings-closed')),
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -2721,6 +2749,7 @@ class _ChecklistHomeState extends State<ChecklistHome>
       notesActive: _showNotes,
       onChecklistPressed: _openChecklist,
       onNotesPressed: _openNotes,
+      onCalendarPressed: _openCalendar,
     );
     final sortButton = PopupMenuButton<ProjectSort>(
       popUpAnimationStyle: _cyberpunkMenuMotion(context),
@@ -2833,6 +2862,7 @@ class _ChecklistHomeState extends State<ChecklistHome>
         curve: Curves.easeInOut,
         decoration: BoxDecoration(
           color: sidebarColor,
+          gradient: widget.isPastel ? _milkCurvature(sidebarColor) : null,
           border: Border(
             right: _surfaceSide(
               theme,
@@ -3546,7 +3576,7 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                 (widget.isDark
                                     ? (palette?.surface ?? _surfaceDark)
                                     : widget.isPastel
-                                        ? _milkBackground
+                                        ? _milkSurface
                                         : _lightSurface),
                             alignLabelWithHint: true,
                             contentPadding: const EdgeInsets.all(18),
@@ -3611,7 +3641,8 @@ class _ChecklistHomeState extends State<ChecklistHome>
         (theme.brightness == Brightness.dark
             ? _borderWhite
             : theme.dividerColor);
-    final reminderColor = accent ?? _brandPurple;
+    final reminderColor =
+        accent ?? (widget.isPastel ? _pastelPlum : _brandPurple);
     return LayoutBuilder(
       builder: (context, constraints) {
         final horizontal = wide
@@ -4115,11 +4146,13 @@ class _BrandWordmark extends StatelessWidget {
     required this.notesActive,
     required this.onChecklistPressed,
     required this.onNotesPressed,
+    required this.onCalendarPressed,
   });
 
   final bool notesActive;
   final VoidCallback onChecklistPressed;
   final VoidCallback onNotesPressed;
+  final VoidCallback onCalendarPressed;
 
   Widget _modeButton({
     required String label,
@@ -4234,7 +4267,7 @@ class _BrandWordmark extends StatelessWidget {
     final modern = theme.appearance?._modernPalette;
     final milk = theme.appearance == AppTheme.pastel;
     final wordmark = Row(
-      mainAxisSize: milk ? MainAxisSize.min : MainAxisSize.max,
+      mainAxisSize: MainAxisSize.min,
       children: [
         _modeButton(
           label: 'CHECKLIST',
@@ -4261,16 +4294,32 @@ class _BrandWordmark extends StatelessWidget {
               (milk ? _pastelPlum : _defaultNoteBlue),
           theme: theme,
         ),
+        SizedBox(
+          width: 36,
+          height: 28,
+          child: IconButton(
+            key: const ValueKey('workspace-calendar-button'),
+            tooltip: localizeText(context, 'calendar'),
+            iconSize: 19,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 36, height: 28),
+            onPressed: () {
+              final scaffold = Scaffold.of(context);
+              if (scaffold.isDrawerOpen) scaffold.closeDrawer();
+              onCalendarPressed();
+            },
+            icon: const Icon(Icons.calendar_month_outlined),
+          ),
+        ),
       ],
     );
     return SizedBox(
       height: milk ? 34 : 28,
-      child: milk
-          ? FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: wordmark)
-          : wordmark,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: wordmark,
+      ),
     );
   }
 }
@@ -4444,7 +4493,7 @@ class _BrightActionButtonState extends State<_BrightActionButton> {
     final milk = theme.appearance == AppTheme.pastel;
     final normal = switch (theme.appearance) {
       AppTheme.sv => theme.custom(_ThemeColour.buttons) ?? _svOchre,
-      AppTheme.pastel => theme.custom(_ThemeColour.buttons) ?? _milkBackground,
+      AppTheme.pastel => theme.custom(_ThemeColour.buttons) ?? _milkAqua,
       _ => theme.colorScheme.primary,
     };
     final bright =
@@ -4659,22 +4708,25 @@ class _NoteDetailsDialogState extends State<_NoteDetailsDialog> {
         base.brightness == Brightness.light;
     final palette = base.metalPalette;
     final dialogSurface = base.custom(_ThemeColour.panel) ??
+        (pastel ? _milkSurface : null) ??
         palette?.surface ??
         (modern != null
             ? base.dialogTheme.backgroundColor!
             : widget.usePaleBackground
                 ? _renameNotePastelBlue
                 : lightCreate
-                    ? (pastel ? _milkBackground : _lightSurface)
+                    ? _lightSurface
                     : _notesSidebar);
     final dialogForeground = base.custom(_ThemeColour.text) ??
         palette?.ink ??
         modern?.ink ??
-        (widget.usePaleBackground
-            ? _pencilPriorityHigh
-            : lightCreate
-                ? _lightText
-                : _borderWhite);
+        (pastel
+            ? _milkInk
+            : widget.usePaleBackground
+                ? _pencilPriorityHigh
+                : lightCreate
+                    ? _lightText
+                    : _borderWhite);
     final fieldBorder = base.custom(_ThemeColour.borders) ??
         palette?.line ??
         modern?.border ??
@@ -4687,7 +4739,7 @@ class _NoteDetailsDialogState extends State<_NoteDetailsDialog> {
     final actionBackground = buttonOverride ??
         palette?.notesButton ??
         (pastel
-            ? _milkBackground
+            ? _milkSurface
             : modern != null
                 ? noteAccent
                 : _deepBlueButton);
@@ -4980,7 +5032,7 @@ class _NoteCategoryPickerDialogState extends State<_NoteCategoryPickerDialog> {
     final buttonOverride = theme.custom(_ThemeColour.buttons);
     final actionBackground = buttonOverride ??
         (isMilk
-            ? _milkBackground
+            ? _milkSurface
             : palette?.notesButton ?? modern?.notesAccent ?? _deepBlueButton);
     final actionInk = buttonOverride != null
         ? _contrastingInk(actionBackground)
@@ -5700,6 +5752,7 @@ class _ChecklistReminderDialogState extends State<_ChecklistReminderDialog>
     with SingleTickerProviderStateMixin {
   late DateTime _selectedDate;
   late TimeOfDay _selectedTime;
+  bool _timePickerOpen = false;
   late final _datePulse = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 450),
@@ -5722,17 +5775,22 @@ class _ChecklistReminderDialogState extends State<_ChecklistReminderDialog>
   }
 
   Future<void> _chooseTime() async {
+    final milk = Theme.of(context).appearance == AppTheme.pastel;
+    if (milk) setState(() => _timePickerOpen = true);
     final selected = await showDialog<TimeOfDay>(
       context: context,
+      nested: true,
       builder: (context) => _animatedTimePicker(
         context,
         initialTime: _selectedTime,
         helpText: localizeText(context, 'reminder time'),
       ),
     );
-    if (selected != null && mounted) {
-      setState(() => _selectedTime = selected);
-    }
+    if (!mounted || selected == null && !milk) return;
+    setState(() {
+      _timePickerOpen = false;
+      if (selected != null) _selectedTime = selected;
+    });
   }
 
   void _save() {
@@ -5767,7 +5825,7 @@ class _ChecklistReminderDialogState extends State<_ChecklistReminderDialog>
         }
       },
     );
-    return _popupAlert(
+    final dialog = _popupAlert(
       context,
       key: const ValueKey('checklist-reminder-dialog'),
       shape: cyberpunk ? _cyberpunkReminderFrame : null,
@@ -5818,7 +5876,8 @@ class _ChecklistReminderDialogState extends State<_ChecklistReminderDialog>
                       )
                     : calendar,
               ),
-              colour: theme.colorScheme.surfaceContainer,
+              colour: theme.custom(_ThemeColour.panel) ??
+                  theme.colorScheme.surfaceContainer,
               inset: true,
             ),
             SizedBox(height: pastel ? 14 : 8),
@@ -5871,11 +5930,22 @@ class _ChecklistReminderDialogState extends State<_ChecklistReminderDialog>
         ),
       ],
     );
+    return pastel
+        ? AnimatedOpacity(
+            opacity: _timePickerOpen ? 0 : 1,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 120),
+            child: dialog,
+          )
+        : dialog;
   }
 }
 
 class _NewProjectDialog extends StatefulWidget {
-  const _NewProjectDialog();
+  const _NewProjectDialog({this.calendarDate});
+
+  final DateTime? calendarDate;
 
   @override
   State<_NewProjectDialog> createState() => _NewProjectDialogState();
@@ -5898,6 +5968,7 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
       ChecklistProject(
         id: DateTime.now().microsecondsSinceEpoch.toString(),
         name: name,
+        calendarDate: widget.calendarDate,
         createdAt: DateTime.now(),
       ),
     );
@@ -6023,7 +6094,9 @@ class _CoverCropDialogState extends State<_CoverCropDialog> {
   }
 
   Widget _cropFrame(Size sourceSize) {
-    return AspectRatio(
+    final theme = Theme.of(context);
+    final milk = theme.appearance == AppTheme.pastel;
+    final frame = AspectRatio(
       aspectRatio: _coverAspectRatio,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -6066,9 +6139,10 @@ class _CoverCropDialogState extends State<_CoverCropDialog> {
                   key: const ValueKey('cover-crop-frame'),
                   decoration: BoxDecoration(
                     border: Border.all(
-                      color: Theme.of(context).metalPalette?.checklistAccent ??
-                          _brandPurple,
-                      width: 3,
+                      color: milk
+                          ? theme.custom(_ThemeColour.borders) ?? _milkAccent
+                          : theme.metalPalette?.checklistAccent ?? _brandPurple,
+                      width: milk ? 1.5 : 3,
                     ),
                   ),
                 ),
@@ -6078,6 +6152,12 @@ class _CoverCropDialogState extends State<_CoverCropDialog> {
         },
       ),
     );
+    if (!milk) return frame;
+    // The scrolling dialog needs a finite intrinsic height before laying out
+    // the interactive preview. Its default horizontal insets total 84 dp.
+    final width = (MediaQuery.sizeOf(context).width - 84).clamp(1.0, 560.0);
+    return SizedBox(
+        width: width, height: width / _coverAspectRatio, child: frame);
   }
 
   @override
@@ -6193,6 +6273,7 @@ class _CoverImageState extends State<_CoverImage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final imagePath = widget.path;
+    final coverRadius = _pastelRadius(theme, scale: 1.4);
     if (imagePath == null) {
       return PopupMenuButton<_CoverSource>(
         popUpAnimationStyle: _cyberpunkMenuMotion(context),
@@ -6227,9 +6308,10 @@ class _CoverImageState extends State<_CoverImage> {
             theme,
             Container(
               width: double.infinity,
-              constraints: const BoxConstraints(minHeight: 116),
+              constraints: BoxConstraints(
+                  minHeight: theme.appearance == AppTheme.pastel ? 142 : 116),
               decoration: BoxDecoration(
-                borderRadius: _pastelRadius(theme),
+                borderRadius: coverRadius,
                 color: theme.appearance == AppTheme.pastel
                     ? null
                     : theme.colorScheme.surface.withValues(alpha: 0.62),
@@ -6255,7 +6337,8 @@ class _CoverImageState extends State<_CoverImage> {
                 ],
               ),
             ),
-            colour: theme.custom(_ThemeColour.panel) ?? _milkBackground,
+            colour: theme.custom(_ThemeColour.panel) ?? _milkSurface,
+            radius: coverRadius,
           ),
         ),
       );
@@ -6304,7 +6387,11 @@ class _CoverImageState extends State<_CoverImage> {
       ),
     );
     return theme.appearance == AppTheme.pastel
-        ? ClipRRect(borderRadius: _pastelRadius(theme), child: cover)
+        ? _pastelLift(
+            theme,
+            ClipRRect(borderRadius: coverRadius, child: cover),
+            radius: coverRadius,
+          )
         : cover;
   }
 }
@@ -6826,6 +6913,7 @@ class _ImportanceChip extends StatelessWidget {
     final mediumRim = _blackMetalMediumRim(theme, importance, width: 2);
     return _pastelPressable(
       theme,
+      round: true,
       Container(
         key: ValueKey('priority-chip-${importance.name}'),
         padding: isPastel

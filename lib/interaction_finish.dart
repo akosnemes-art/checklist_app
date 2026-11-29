@@ -73,7 +73,7 @@ class _SettingsMenuState<T> extends State<_SettingsMenu<T>> {
           child: appearance == AppTheme.pastel
               ? _PastelPressFace(
                   radius: BorderRadius.circular(100),
-                  colour: theme.custom(_ThemeColour.panel) ?? _milkBackground,
+                  colour: theme.custom(_ThemeColour.panel) ?? _milkSurface,
                   pressed: false,
                   restingDepth: widget.pastelRecessed ? .78 : 0,
                   child: Padding(
@@ -334,8 +334,7 @@ class _MilkTaskMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const radius = BorderRadius.all(Radius.circular(7));
-    final face =
-        Theme.of(context).custom(_ThemeColour.panel) ?? _milkBackground;
+    final face = Theme.of(context).custom(_ThemeColour.panel) ?? _milkSurface;
     return SizedBox.square(
       key: const ValueKey('milk-task-mark'),
       dimension: 24,
