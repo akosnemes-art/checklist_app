@@ -14,10 +14,11 @@ Widget _animatedTimePicker(
     return _MilkTimePicker(initialTime: initialTime, helpText: helpText);
   }
   final cyberpunk = base.appearance == AppTheme.cyberpunk;
+  final scribble = base.appearance == AppTheme.sv;
   final grain = _CyberpunkFrameScope.of(context);
   final surface = base.dialogTheme.backgroundColor ?? base.colorScheme.surface;
   final frame = base.dialogTheme.shape! as RoundedRectangleBorder;
-  return AnimatedBuilder(
+  final picker = AnimatedBuilder(
     animation: cyberpunk ? Listenable.merge([animation, grain]) : animation,
     child: TimePickerDialog(
       initialTime: initialTime,
@@ -32,6 +33,11 @@ Widget _animatedTimePicker(
             : null,
         timePickerTheme: base.timePickerTheme.copyWith(
           backgroundColor: surface,
+          dialTextStyle: scribble
+              ? base.textTheme.bodyLarge?.copyWith(
+                  fontSize: (base.textTheme.bodyLarge?.fontSize ?? 22) * 2,
+                )
+              : null,
           shape: cyberpunk
               ? _CyberpunkPopupFrame(
                   side: _cyberpunkReminderFrame.side,
@@ -41,19 +47,22 @@ Widget _animatedTimePicker(
                   reminder: true,
                   grainFrame: grain.value,
                 )
-              : base.appearance == AppTheme.sv && animation.isCompleted
+              : (base.appearance == AppTheme.sv || base.isCopper) &&
+                      animation.isCompleted
                   ? frame
                   : _DrawnPopupFrame(
                       frame.side,
                       animation.value,
                       surface: surface,
                       borderRadius: frame.borderRadius,
+                      copperTilt: base.isCopper ? base.copperTilt : null,
                     ),
         ),
       ),
       child: child!,
     ),
   );
+  return scribble ? _svPopupTypography(context, picker) : picker;
 }
 
 Widget _popupAlert(
@@ -72,6 +81,7 @@ Widget _popupAlert(
   final theme = Theme.of(context);
   final cyberpunk = theme.appearance == AppTheme.cyberpunk;
   final milk = theme.appearance == AppTheme.pastel;
+  final scribble = theme.appearance == AppTheme.sv;
   final frame = shape ?? theme.dialogTheme.shape! as RoundedRectangleBorder;
   final animation = ModalRoute.of(context)?.animation ??
       const AlwaysStoppedAnimation<double>(1);
@@ -84,19 +94,29 @@ Widget _popupAlert(
   Widget? fade(Widget? child) =>
       child == null ? null : FadeTransition(opacity: contents, child: child);
 
-  return AnimatedBuilder(
+  final dialog = AnimatedBuilder(
     animation: animation,
     builder: (context, _) => AlertDialog(
       key: key,
       backgroundColor: backgroundColor,
-      titlePadding: milk ? const EdgeInsets.fromLTRB(22, 20, 22, 0) : null,
+      titlePadding: milk
+          ? const EdgeInsets.fromLTRB(22, 20, 22, 0)
+          : scribble
+              ? const EdgeInsets.fromLTRB(16, 18, 16, 0)
+              : null,
       contentPadding: contentPadding ??
-          (milk ? const EdgeInsets.fromLTRB(22, 16, 22, 18) : null),
+          (milk
+              ? const EdgeInsets.fromLTRB(22, 16, 22, 18)
+              : scribble
+                  ? const EdgeInsets.fromLTRB(16, 12, 16, 18)
+                  : null),
       insetPadding: insetPadding ??
           (milk
               ? const EdgeInsets.symmetric(horizontal: 20, vertical: 20)
-              : null),
-      scrollable: scrollable || milk,
+              : scribble
+                  ? const EdgeInsets.symmetric(horizontal: 12, vertical: 16)
+                  : null),
+      scrollable: scrollable || milk || scribble,
       clipBehavior: cyberpunk || milk ? Clip.antiAlias : null,
       shape: cyberpunk
           ? (frame is _CyberpunkPopupFrame
@@ -106,12 +126,14 @@ Widget _popupAlert(
               .copyWith(progress: animation.value)
           : milk
               ? _PastelSoftBorder(borderRadius: frame.borderRadius)
-              : theme.appearance == AppTheme.sv && animation.isCompleted
-                  ? frame
+              : (theme.appearance == AppTheme.sv || theme.isCopper) &&
+                      animation.isCompleted
+                  ? _copperFrame(theme, frame)
                   : _DrawnPopupFrame(
                       frame.side,
                       animation.value,
                       borderRadius: frame.borderRadius,
+                      copperTilt: theme.isCopper ? theme.copperTilt : null,
                     ),
       title: fade(cyberpunk && title != null
           ? _CyberpunkMaterialGrain(child: title)
@@ -123,23 +145,34 @@ Widget _popupAlert(
       actions: actions?.map((child) => fade(child)!).toList(),
       actionsPadding: actionsPadding ??
           (milk ? const EdgeInsets.fromLTRB(16, 2, 16, 16) : null),
-      actionsOverflowButtonSpacing: milk ? 8 : null,
+      actionsOverflowButtonSpacing: milk || scribble ? 8 : null,
     ),
   );
+  return scribble ? _svPopupTypography(context, dialog) : dialog;
 }
 
 class _DrawnPopupFrame extends RoundedRectangleBorder {
   const _DrawnPopupFrame(BorderSide side, this.progress,
-      {this.surface, super.borderRadius})
+      {this.surface, this.copperTilt, super.borderRadius})
       : super(side: side);
 
   final double progress;
   final Color? surface;
+  final Offset? copperTilt;
+
+  void _paintRim(Canvas canvas, Rect rect, TextDirection? textDirection) {
+    if (copperTilt case final tilt?) {
+      _CopperFrame(tilt, side: side, borderRadius: borderRadius)
+          .paint(canvas, rect, textDirection: textDirection);
+    } else {
+      super.paint(canvas, rect, textDirection: textDirection);
+    }
+  }
 
   @override
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
     if (progress >= 1) {
-      super.paint(canvas, rect, textDirection: textDirection);
+      _paintRim(canvas, rect, textDirection);
       return;
     }
     final frameProgress = (progress / _popupContentsStart).clamp(0.0, 1.0);
@@ -155,7 +188,7 @@ class _DrawnPopupFrame extends RoundedRectangleBorder {
     }
     if (frameProgress == 0 || side.style == BorderStyle.none) return;
     if (frameProgress == 1) {
-      super.paint(canvas, rect, textDirection: textDirection);
+      _paintRim(canvas, rect, textDirection);
       return;
     }
 
@@ -171,8 +204,12 @@ class _DrawnPopupFrame extends RoundedRectangleBorder {
             : (Path()..addRRect(corners.toRRect(inset))))
         .computeMetrics()
         .single;
+    final paint = side.toPaint();
+    if (copperTilt case final tilt?) {
+      paint.shader = _copperShader(rect, side.color, tilt);
+    }
     canvas.drawPath(
-        outline.extractPath(0, outline.length * frameProgress), side.toPaint());
+        outline.extractPath(0, outline.length * frameProgress), paint);
   }
 
   // The route supplies the progress directly. Avoid Material tweening it again.
@@ -185,8 +222,10 @@ class _DrawnPopupFrame extends RoundedRectangleBorder {
       other.side == side &&
       other.borderRadius == borderRadius &&
       other.progress == progress &&
-      other.surface == surface;
+      other.surface == surface &&
+      other.copperTilt == copperTilt;
 
   @override
-  int get hashCode => Object.hash(side, borderRadius, progress, surface);
+  int get hashCode =>
+      Object.hash(side, borderRadius, progress, surface, copperTilt);
 }

@@ -58,7 +58,10 @@ BorderRadius _pastelRadius(ThemeData theme, {double scale = 1}) {
 }
 
 RoundedRectangleBorder _pastelShape(ThemeData theme, {double scale = 1}) =>
-    RoundedRectangleBorder(borderRadius: _pastelRadius(theme, scale: scale));
+    _copperFrame(
+        theme,
+        RoundedRectangleBorder(
+            borderRadius: _pastelRadius(theme, scale: scale)));
 
 BorderSide _surfaceSide(ThemeData theme, Color colour, {double width = 2}) =>
     theme.appearance == AppTheme.pastel

@@ -15,6 +15,8 @@ class _CyberpunkFrames extends StatefulWidget {
 
 class _CyberpunkFramesState extends State<_CyberpunkFrames> {
   final _frame = ValueNotifier<int>(0);
+  final _rotation = ValueNotifier(Offset.zero);
+  StreamSubscription<GyroscopeEvent>? _gyroscope;
   Timer? _clock;
   late final AppLifecycleListener _lifecycle;
   bool _visible = true;
@@ -23,6 +25,8 @@ class _CyberpunkFramesState extends State<_CyberpunkFrames> {
   @override
   void initState() {
     super.initState();
+    final state = WidgetsBinding.instance.lifecycleState;
+    _visible = state == null || state == AppLifecycleState.resumed;
     _lifecycle = AppLifecycleListener(onStateChange: (state) {
       _visible = state == AppLifecycleState.resumed;
       _updateClock();
@@ -49,29 +53,51 @@ class _CyberpunkFramesState extends State<_CyberpunkFrames> {
       _clock ??= Timer.periodic(const Duration(milliseconds: 40), (_) {
         _frame.value = (_frame.value + 1) % 1440;
       });
+      if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+        _gyroscope ??= gyroscopeEventStream(
+          samplingPeriod: const Duration(milliseconds: 40),
+        ).listen((event) {
+          final target = Offset(
+            (event.y * .12).clamp(-.19, .19).toDouble(),
+            (-event.x * .12).clamp(-.17, .17).toDouble(),
+          );
+          _rotation.value = Offset.lerp(_rotation.value, target, .18)!;
+        }, onError: (Object _) {});
+      }
     } else {
       _clock?.cancel();
       _clock = null;
+      _gyroscope?.cancel();
+      _gyroscope = null;
+      _rotation.value = Offset.zero;
     }
   }
 
   @override
   void dispose() {
     _clock?.cancel();
+    _gyroscope?.cancel();
     _lifecycle.dispose();
+    _rotation.dispose();
     _frame.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) =>
-      _CyberpunkFrameScope(frame: _frame, child: widget.child);
+  Widget build(BuildContext context) => _CyberpunkFrameScope(
+      frame: _frame, rotation: _rotation, child: widget.child);
 }
 
 class _CyberpunkFrameScope extends InheritedWidget {
-  const _CyberpunkFrameScope({required this.frame, required super.child});
+  const _CyberpunkFrameScope({
+    required this.frame,
+    required this.rotation,
+    required super.child,
+  });
 
   final ValueListenable<int> frame;
+  final ValueListenable<Offset> rotation;
+  static const stillRotation = AlwaysStoppedAnimation(Offset.zero);
   static const still = AlwaysStoppedAnimation<int>(0);
 
   static ValueListenable<int> of(BuildContext context) =>
@@ -80,9 +106,15 @@ class _CyberpunkFrameScope extends InheritedWidget {
           ?.frame ??
       still;
 
+  static ValueListenable<Offset> rotationOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<_CyberpunkFrameScope>()
+          ?.rotation ??
+      stillRotation;
+
   @override
   bool updateShouldNotify(_CyberpunkFrameScope oldWidget) =>
-      frame != oldWidget.frame;
+      frame != oldWidget.frame || rotation != oldWidget.rotation;
 }
 
 class _CyberpunkBackdrop extends StatelessWidget {
@@ -94,42 +126,41 @@ class _CyberpunkBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final frame = _CyberpunkFrameScope.of(context);
-    final background = theme.custom(_ThemeColour.background);
-    Color signal(_ThemeColour role, Color fallback) =>
-        theme.custom(role) ??
-        (background == null
-            ? fallback
-            : Color.lerp(fallback, background, .45)!);
-    final warm = signal(_ThemeColour.checklistAccent, _cyberpunkRed);
-    final cool = signal(_ThemeColour.notesAccent, _cyberpunkCyan);
+    final motion = !sidebar && !MediaQuery.disableAnimationsOf(context);
+    final base = theme.scaffoldBackgroundColor;
+    final tint = theme.custom(_ThemeColour.checklistAccent);
+    final laser =
+        tint == null ? _cyberpunkRed : Color.lerp(_cyberpunkRed, tint, .25)!;
     return IgnorePointer(
-      child: CustomPaint(
-        key: const ValueKey('cyberpunk-circuit-background'),
-        painter: _CircuitBoard(
-          theme.scaffoldBackgroundColor,
-          warm,
-          cool,
-          sidebar: sidebar,
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            RepaintBoundary(
-              child: CustomPaint(
-                painter: _CircuitSignals(frame, warm, cool, sidebar: sidebar),
+      child: Stack(
+        key: const ValueKey('cyberpunk-hologram-background'),
+        fit: StackFit.expand,
+        children: [
+          RepaintBoundary(
+            key: const ValueKey('cyberpunk-hologram'),
+            child: CustomPaint(
+              painter: _CyberpunkHologram(
+                sidebar ? _CyberpunkFrameScope.still : frame,
+                motion
+                    ? _CyberpunkFrameScope.rotationOf(context)
+                    : _CyberpunkFrameScope.stillRotation,
+                background: base,
+                laser: laser,
+                sidebar: sidebar,
+                motion: motion,
               ),
             ),
-            RepaintBoundary(
-              key: const ValueKey('cyberpunk-background-grain'),
-              child: CustomPaint(
-                painter: _CyberpunkBackgroundGrain(
-                  sidebar ? _CyberpunkFrameScope.still : frame,
-                  sweep: !sidebar,
-                ),
+          ),
+          RepaintBoundary(
+            key: const ValueKey('cyberpunk-background-grain'),
+            child: CustomPaint(
+              painter: _CyberpunkBackgroundGrain(
+                sidebar ? _CyberpunkFrameScope.still : frame,
+                sweep: motion,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -211,166 +242,176 @@ class _CyberpunkBackgroundGrain extends CustomPainter {
       oldDelegate.frame != frame || oldDelegate.sweep != sweep;
 }
 
-class _CircuitBoard extends CustomPainter {
-  const _CircuitBoard(this.background, this.warm, this.cool,
-      {required this.sidebar});
-
-  final Color background;
-  final Color warm;
-  final Color cool;
-  final bool sidebar;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bounds = Offset.zero & size;
-    canvas.drawRect(
-      bounds,
-      Paint()
-        ..shader = RadialGradient(
-          radius: 0.92,
-          center: const Alignment(0.72, -0.24),
-          colors: [
-            Color.lerp(background, const Color(0xFF133037), 0.53)!,
-            background,
-            Color.lerp(background, const Color(0xFF03070A), 0.67)!,
-          ],
-          stops: const [0, 0.58, 1],
-        ).createShader(bounds),
-    );
-
-    final width = size.width;
-    final height = size.height;
-    final random = math.Random(712);
-    canvas.save();
-    canvas.clipRect(bounds);
-    canvas.translate(0, -width * 0.04);
-    canvas.rotate(0.165);
-
-    final ink = Paint()..strokeWidth = 0.8;
-    for (var line = 0; line < 44; line++) {
-      final x = random.nextDouble() * (width + height * 0.18) - width * 0.10;
-      final y = random.nextDouble() * height;
-      final length = 10 + random.nextDouble() * width * 0.4;
-      final angle = (line.isEven ? 1 : -1) * (10 + random.nextDouble() * 28);
-      final wire = Path()
-        ..moveTo(x, y)
-        ..relativeLineTo(length * 0.48, 0)
-        ..relativeLineTo(angle.abs(), angle)
-        ..relativeLineTo(length * 0.28, 0);
-      final hue = line % 4 == 0 ? warm : cool;
-      ink
-        ..style = PaintingStyle.stroke
-        ..color = hue.withValues(alpha: 0.11 + random.nextDouble() * 0.15);
-      canvas.drawPath(wire, ink);
-      ink.style = PaintingStyle.fill;
-      canvas.drawRect(Rect.fromLTWH(x - 2, y - 1, 3, 2), ink);
-    }
-
-    final span = width + height * 0.2;
-    final railStrength = sidebar ? 1.0 : .42;
-    _lightRail(canvas, span, height * 0.24, warm, strength: .68 * railStrength);
-    _lightRail(canvas, span, height * 0.47, cool, strength: .80 * railStrength);
-    _lightRail(canvas, span, height * 0.498, cool,
-        strength: .42 * railStrength);
-    _lightRail(canvas, span, height * 0.68, warm, strength: .53 * railStrength);
-    _lightRail(canvas, span, height * 0.88, cool, strength: .30 * railStrength);
-    canvas.restore();
-
-    canvas.drawRect(
-      bounds,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            background.withValues(alpha: sidebar ? 0.56 : 0.26),
-            background.withValues(alpha: sidebar ? 0.28 : 0.07),
-            background.withValues(alpha: sidebar ? 0.65 : 0.53),
-          ],
-          stops: const [0, 0.49, 1],
-        ).createShader(bounds),
-    );
-  }
-
-  void _lightRail(Canvas canvas, double span, double y, Color colour,
-      {required double strength}) {
-    final halo = Rect.fromLTWH(-span * 0.14, y - 13, span, 26);
-    canvas.drawRect(
-      halo,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            colour.withValues(alpha: 0),
-            colour.withValues(alpha: strength * 0.26),
-            colour.withValues(alpha: 0),
-          ],
-        ).createShader(halo),
-    );
-    final beam = Rect.fromLTWH(-span * 0.14, y, span, 2);
-    canvas.drawRect(
-      beam,
-      Paint()
-        ..shader = LinearGradient(
-          colors: [
-            colour.withValues(alpha: strength * 0.18),
-            colour.withValues(alpha: strength),
-            colour.withValues(alpha: strength * 0.23),
-          ],
-        ).createShader(beam),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_CircuitBoard oldDelegate) =>
-      oldDelegate.background != background ||
-      oldDelegate.warm != warm ||
-      oldDelegate.cool != cool ||
-      oldDelegate.sidebar != sidebar;
-}
-
-class _CircuitSignals extends CustomPainter {
-  _CircuitSignals(this.frame, this.warm, this.cool, {required this.sidebar})
-      : super(repaint: frame);
+class _CyberpunkHologram extends CustomPainter {
+  _CyberpunkHologram(
+    this.frame,
+    this.rotation, {
+    required this.background,
+    required this.laser,
+    required this.sidebar,
+    required this.motion,
+  }) : super(repaint: Listenable.merge([frame, rotation]));
 
   final ValueListenable<int> frame;
-  final Color warm;
-  final Color cool;
+  final ValueListenable<Offset> rotation;
+  final Color background;
+  final Color laser;
   final bool sidebar;
+  final bool motion;
+
+  static const _edges = [
+    (0, 1),
+    (1, 3),
+    (3, 2),
+    (2, 0),
+    (4, 5),
+    (5, 7),
+    (7, 6),
+    (6, 4),
+    (0, 4),
+    (1, 5),
+    (2, 6),
+    (3, 7),
+  ];
+  static final _glitchBlocks = _makeGlitchBlocks();
+
+  static List<({double x, double y, double width, double height, double ink})>
+      _makeGlitchBlocks() {
+    final random = math.Random(642);
+    return List.generate(
+        80,
+        (index) => (
+              x: random.nextDouble(),
+              y: random.nextDouble(),
+              width: .006 + random.nextDouble() * (index % 8 == 0 ? .29 : .085),
+              height: index % 9 == 0 ? 3.5 : 1.4,
+              ink: .11 + random.nextDouble() * .34,
+            ));
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final bounds = Offset.zero & size;
+    final paint = Paint();
+    canvas.drawRect(
+        bounds,
+        paint
+          ..shader = RadialGradient(
+            radius: .86,
+            colors: [
+              Color.lerp(
+                  background, const Color(0xFF331021), sidebar ? .16 : .46)!,
+              background,
+              Color.lerp(background, const Color(0xFF070308), .48)!,
+            ],
+            stops: const [0, .59, 1],
+          ).createShader(bounds));
+    if (sidebar) return;
+
+    final tick = frame.value;
+    final phase = (tick % 180) / 180;
+    final float = math.sin(tick * math.pi / 72) * 5.5;
+    final center = size.center(Offset(0, float));
+    final span = math.min(size.width * .70, size.height * .60);
+    final shadow = Rect.fromCenter(
+      center: center.translate(0, span * .46 - float * .86),
+      width: span * .91,
+      height: span * .16,
+    );
+    canvas.drawOval(
+        shadow,
+        paint
+          ..shader = RadialGradient(
+            colors: [laser.withValues(alpha: .20), laser.withValues(alpha: 0)],
+          ).createShader(shadow));
+    paint.shader = null;
+
+    final tilt = rotation.value;
+    final yaw = -.42 + tilt.dx;
+    final pitch = .29 + tilt.dy;
+    final cosineYaw = math.cos(yaw);
+    final sineYaw = math.sin(yaw);
+    final cosinePitch = math.cos(pitch);
+    final sinePitch = math.sin(pitch);
+    final corners = List.generate(8, (i) {
+      final x = i.isEven ? -.57 : .57;
+      final y = i & 2 == 0 ? -.34 : .34;
+      final z = i & 4 == 0 ? -.21 : .21;
+      final u = x * cosineYaw + z * sineYaw;
+      final depth = z * cosineYaw - x * sineYaw;
+      final v = y * cosinePitch - depth * sinePitch;
+      final perspective = 3.1 / (3.1 + y * sinePitch + depth * cosinePitch);
+      return center + Offset(u, v) * (span * perspective);
+    });
+
+    final edgePaint = Paint()..strokeCap = StrokeCap.round;
+    final core = Color.lerp(laser, const Color(0xFFFFC0C7), .54)!;
+    for (final (a, b) in _edges) {
+      final intensity = a >= 4 && b >= 4 ? .44 : .88;
+      canvas.drawLine(
+          corners[a],
+          corners[b],
+          edgePaint
+            ..color = laser.withValues(alpha: intensity * .66)
+            ..strokeWidth = 6
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+      canvas.drawLine(
+          corners[a],
+          corners[b],
+          edgePaint
+            ..maskFilter = null
+            ..color = laser.withValues(alpha: intensity * .60)
+            ..strokeWidth = 2.8);
+      canvas.drawLine(
+          corners[a],
+          corners[b],
+          edgePaint
+            ..color = core.withValues(alpha: intensity)
+            ..strokeWidth = .95);
+    }
+
+    if (motion) _paintGlitch(canvas, size, phase);
+  }
+
+  void _paintGlitch(Canvas canvas, Size size, double phase) {
+    final strength = math.sin(phase * math.pi);
+    final band = size.height * (1.11 - phase * 1.22);
+    final depth = size.height * .19;
+    final strip = Rect.fromLTWH(0, band - depth / 2, size.width, depth);
+    final clear = laser.withValues(alpha: 0);
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    canvas.translate(0, -size.width * 0.04);
-    canvas.rotate(0.165);
-    final tracks = [0.24, 0.47, 0.498, 0.68, 0.88];
-    for (var i = 0; i < tracks.length; i++) {
-      final distance = (frame.value ~/ 4 * (3 + i % 3) + i * 29) % 120 / 120;
-      final x = size.width * (distance * 1.4 - 0.20);
-      final y = size.height * tracks[i];
-      final colour = i == 0 || i == 3 ? warm : cool;
-      final alpha = sidebar ? 0.18 : 0.39;
-      final tail = Rect.fromLTWH(x - 44, y - 1, 49, 4);
-      canvas.drawRect(
-        tail,
+    canvas.drawRect(
+        strip,
         Paint()
-          ..shader = LinearGradient(colors: [
-            colour.withValues(alpha: 0),
-            colour.withValues(alpha: alpha),
-          ]).createShader(tail),
-      );
-      canvas.drawRect(Rect.fromLTWH(x + 5, y, 8, 2),
-          Paint()..color = colour.withValues(alpha: alpha));
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [clear, laser.withValues(alpha: .105 * strength), clear],
+          ).createShader(strip));
+    final ink = Paint()..isAntiAlias = false;
+    for (final block in _glitchBlocks) {
+      final y = band + (block.y - .5) * depth;
+      final x = (block.x * size.width + (frame.value % 6) * 2).roundToDouble();
+      canvas.drawRect(
+          Rect.fromLTWH(
+            x,
+            y.roundToDouble(),
+            block.width * size.width,
+            block.height,
+          ),
+          ink..color = laser.withValues(alpha: block.ink * strength));
     }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_CircuitSignals oldDelegate) =>
+  bool shouldRepaint(_CyberpunkHologram oldDelegate) =>
       oldDelegate.frame != frame ||
-      oldDelegate.warm != warm ||
-      oldDelegate.cool != cool ||
-      oldDelegate.sidebar != sidebar;
+      oldDelegate.rotation != rotation ||
+      oldDelegate.background != background ||
+      oldDelegate.laser != laser ||
+      oldDelegate.sidebar != sidebar ||
+      oldDelegate.motion != motion;
 }

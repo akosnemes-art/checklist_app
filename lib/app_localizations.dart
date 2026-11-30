@@ -430,6 +430,43 @@ const _hungarian = <String, String>{
 
 const _calendarTranslations =
     <String, (String, String, String, String, String)>{
+  'Doubled Scribble Valley popup text and made its reminders taller.': (
+    'A Scribble Valley felugró ablakainak betűmérete megduplázódott, az emlékeztetők pedig magasabbak lettek.',
+    'Le texte des fenêtres de Scribble Valley a doublé de taille et les rappels sont plus hauts.',
+    'Text v oknech Scribble Valley je dvakrát větší a dialog připomínek je vyšší.',
+    'Die Dialogtexte in Scribble Valley sind doppelt so groß, und das Erinnerungsfenster ist höher.',
+    'Scribble Valley 的弹窗文字加倍放大，提醒窗口也更高了。',
+  ),
+  'Added a red laser hologram and an upward glitch to Cyberpunk.': (
+    'A Cyberpunk piros lézerhologramot és felfelé futó digitális zavart kapott.',
+    'Un hologramme laser rouge et un effet de glitch ascendant ont été ajoutés à Cyberpunk.',
+    'Cyberpunk má červený laserový hologram a stoupající digitální rušení.',
+    'Cyberpunk hat ein rotes Laserhologramm und einen aufwärts laufenden Glitch.',
+    'Cyberpunk 新增了红色激光全息图和向上移动的故障效果。',
+  ),
+  'Added themed cover photo frames, copper checkmarks, and new launcher artwork.':
+      (
+    'Újdonság a témához illő borítókeret, a rézszínű pipa és az új alkalmazásikon.',
+    'Nouveaux cadres de couverture assortis, coches cuivrées et nouvelle icône de lancement.',
+    'Přibyly tematické rámečky titulních fotek, měděné fajfky a nová ikona aplikace.',
+    'Titelfotos haben passende Rahmen. Dazu kommen kupferne Häkchen und ein neues App-Symbol.',
+    '新增主题封面相框、铜色勾选标记和新的应用图标。',
+  ),
+  'Added a kookaburra and larger calendar editor text in Scribble Valley.': (
+    'A Scribble Valley témába egy repülő kookaburra és nagyobb betűk kerültek a naptárszerkesztőbe.',
+    'Un martin-chasseur et des textes agrandis dans l’éditeur du calendrier ont été ajoutés à Scribble Valley.',
+    'Do motivu Scribble Valley přibyl ledňák a větší písmo v editoru kalendáře.',
+    'Scribble Valley hat einen Kookaburra und größere Schrift im Kalendereditor erhalten.',
+    'Scribble Valley 新增了飞翔的笑翠鸟，并放大了日历编辑器的文字。',
+  ),
+  'Copper frames follow device motion, with priority lighting and a Settings shine.':
+      (
+    'A Copper keretei követik a készülék mozgását, a háttérfény a prioritást jelzi, a beállításikonok pedig megcsillannak.',
+    'Les cadres Copper réagissent aux mouvements, le fond s’illumine selon la priorité et les icônes des réglages brillent.',
+    'Rámečky Copper reagují na pohyb zařízení, záře pozadí odpovídá prioritě a ikony nastavení se zalesknou.',
+    'Copper-Rahmen folgen der Gerätebewegung, der Hintergrund leuchtet je nach Priorität und die Einstellungssymbole glänzen.',
+    'Copper 边框随设备移动反光，背景光随优先级变化，设置图标会闪亮。',
+  ),
   'Refined calendar controls and added a rainbow colour icon.': (
     'Finomodtak a naptár vezérlői, és szivárványszínű lett a szín ikonja.',
     'Les commandes du calendrier ont été affinées et une icône de couleur arc-en-ciel a été ajoutée.',

@@ -95,8 +95,10 @@ class _CalendarRangeBar extends StatelessWidget {
       AppTheme.cyberpunk => const BeveledRectangleBorder(
           borderRadius: BorderRadius.only(bottomRight: Radius.circular(4)),
         ).copyWith(side: edge),
-      _ => RoundedRectangleBorder(
-          borderRadius: _pastelRadius(theme, scale: .3), side: edge),
+      _ => _copperFrame(
+          theme,
+          RoundedRectangleBorder(
+              borderRadius: _pastelRadius(theme, scale: .3), side: edge)),
     };
     return Material(
       color: colour,

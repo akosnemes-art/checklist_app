@@ -106,10 +106,14 @@ class _AppearanceBackdrop extends StatelessWidget {
   const _AppearanceBackdrop({
     required this.child,
     this.sidebar = false,
+    this.showKookaburra = false,
+    this.copperPriority,
   });
 
   final Widget child;
   final bool sidebar;
+  final bool showKookaburra;
+  final Color? copperPriority;
 
   @override
   Widget build(BuildContext context) {
@@ -118,6 +122,23 @@ class _AppearanceBackdrop extends StatelessWidget {
     return Stack(
       fit: StackFit.passthrough,
       children: [
+        if (copperPriority case final Color priority
+            when appearance == AppTheme.copper)
+          Positioned.fill(
+            child: DecoratedBox(
+              key: const ValueKey('copper-priority-glow'),
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(.82, -.87),
+                  radius: .85,
+                  colors: [
+                    priority.withValues(alpha: .23),
+                    priority.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
         if (appearance == AppTheme.pastel && !sidebar)
           Positioned.fill(
             key: const ValueKey('pastel-workspace-backdrop'),
@@ -130,6 +151,12 @@ class _AppearanceBackdrop extends StatelessWidget {
                 key: const ValueKey('sv-landscape'),
                 painter: _SvLandscape(theme.scaffoldBackgroundColor),
               ),
+            ),
+          ),
+        if (appearance == AppTheme.sv && showKookaburra)
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: ClipRect(child: RepaintBoundary(child: _SvKookaburra())),
             ),
           ),
         if (appearance == AppTheme.cyberpunk)

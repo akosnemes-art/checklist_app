@@ -138,6 +138,106 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
+  testWidgets('Copper frames, calendar glyph, priority glow and Settings shine',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'checklist.welcome.v1': true,
+      'checklist.lastSeenVersion.v1': checklistRelease,
+      'checklist.theme.v1': 'goth',
+    });
+    tester.view.physicalSize = const Size(960, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(const ChecklistApp());
+    await tester.pumpAndSettle();
+
+    Color glow() {
+      final box = tester.widget<DecoratedBox>(_key('copper-priority-glow'));
+      return ((box.decoration as BoxDecoration).gradient! as RadialGradient)
+          .colors
+          .first
+          .withValues(alpha: 1);
+    }
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.decoration!.enabledBorder, isA<OutlineInputBorder>());
+    expect(
+        field.decoration!.enabledBorder.runtimeType, isNot(OutlineInputBorder));
+    final calendar = _key('workspace-calendar-button');
+    expect(find.descendant(of: calendar, matching: _key('copper-glyph')),
+        findsOneWidget);
+    expect(glow(), const Color(0xFFDA9EA9));
+    await tester.tap(find.byTooltip('Set priority'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('high'));
+    await tester.pumpAndSettle();
+    expect(glow(), const Color(0xFFD6B583));
+
+    final settings = _key('settings-toggle');
+    final shine =
+        find.descendant(of: settings, matching: _key('copper-glyph-shine'));
+    await tester.tap(settings);
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(shine, findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(shine, findsNothing);
+    expect(find.descendant(of: settings, matching: _key('copper-glyph')),
+        findsOneWidget);
+
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    await tester.pump();
+    await tester.tap(settings);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(shine, findsNothing);
+
+    await tester.tap(find.bySemanticsLabel('NOTES'));
+    await tester.pumpAndSettle();
+    expect(_key('copper-priority-glow'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Copper applies the same shine to workspace and task checks',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'checklist.welcome.v1': true,
+      'checklist.lastSeenVersion.v1': checklistRelease,
+      'checklist.theme.v1': 'goth',
+      'checklist.projects.v1':
+          '[{"id":"check","name":"Copper checklist","createdAt":"2026-11-21T10:00:00.000Z","tasks":[{"id":"first","text":"Try the checkmark","isDone":false}]}]',
+    });
+    tester.view.physicalSize = const Size(960, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const ChecklistApp());
+    await tester.pumpAndSettle();
+
+    final check = _key('task-checkbox-first');
+    final glyph = _key('copper-checkmark');
+    final taskGlyph = find.descendant(of: check, matching: glyph);
+    expect(glyph, findsOneWidget);
+    expect(taskGlyph, findsNothing);
+    await tester.tap(check);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 180));
+    expect(taskGlyph, findsOneWidget);
+    expect(find.descendant(of: check, matching: _key('copper-glyph-shine')),
+        findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: check, matching: _key('copper-glyph')),
+        findsOneWidget);
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    expect(taskGlyph, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
       'Black Metal wears and polishes both panels without blocking taps',
       (tester) async {

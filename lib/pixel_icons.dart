@@ -15,6 +15,12 @@ class _AppIcon extends Icon {
   @override
   Widget build(BuildContext context) {
     final appearance = Theme.of(context).appearance;
+    if (appearance == AppTheme.copper &&
+        (icon == Icons.check_rounded ||
+            icon == Icons.done ||
+            icon == Icons.check_box_outlined)) {
+      return _CopperGlyph(shine: true, child: super.build(context));
+    }
     if (appearance == AppTheme.cyberpunk && cyberpunkEffect && icon != null) {
       return _CyberpunkActivation(
         active: active || _IconActivity.isActive(context),
@@ -271,7 +277,9 @@ PopupMenuItem<T> _appCheckedMenuItem<T>(
   required Widget child,
 }) {
   final appearance = Theme.of(context).appearance;
-  if (appearance != AppTheme.pixel && appearance != AppTheme.cyberpunk) {
+  if (appearance != AppTheme.pixel &&
+      appearance != AppTheme.cyberpunk &&
+      appearance != AppTheme.copper) {
     return CheckedPopupMenuItem<T>(
       key: key,
       value: value,
@@ -287,7 +295,9 @@ PopupMenuItem<T> _appCheckedMenuItem<T>(
       child: ListTile(
         contentPadding: EdgeInsets.zero,
         leading: checked
-            ? const _AppIcon(Icons.done)
+            ? (appearance == AppTheme.copper
+                ? _copperCheckmark(22)
+                : const _AppIcon(Icons.done))
             : const SizedBox.square(dimension: 24),
         title: child,
       ),

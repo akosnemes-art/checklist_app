@@ -14,7 +14,7 @@ regression test for every approved visual or interaction change.
 ## Product identity and release policy
 
 - Product name: **CHECKLIST**.
-- Current source version: **0.6.1** (Dart version `0.6.1`). The Flutter build number may increase for
+- Current source version: **0.6.2** (Dart version `0.6.2`). The Flutter build number may increase for
   rebuilt APKs, but the public version must not change without explicit user
   approval.
 - Android application ID: `com.gather.checklist`.
@@ -177,7 +177,8 @@ rely on the palette positions.
   It sounds the device alarm tone even when the Flutter UI is not open, shows
   an ongoing alarm notification with a stop action, and is restored after a
   device restart.
-- The reminder dialog keeps `cancel`, `remove`, and `save` on one horizontal
+- Scribble Valley uses a taller reminder dialog with larger date cells and a
+  scrollable body. The reminder dialog keeps `cancel`, `remove`, and `save` on one horizontal
   row. The removal label is `remove`, not `remove reminder`.
 - Checklist rows with reminders show a small bell beside the checklist name.
   The bell is centred beside and close to the settings dots. Upcoming reminder
@@ -189,6 +190,8 @@ rely on the palette positions.
   moved and zoomed beneath it. The live Android camera preview can switch
   between rear and front cameras when both are available and displays detected
   written links and QR links offline.
+- Saved cover photos have a frame that matches the active theme. The image
+  stays 16:9 inside the frame.
 - The cover-image remove X is shown for two seconds, then fades out. Tapping
   the cover reveals it again for another two seconds before the next fade.
 - Task-entry settings use an unframed vertical ellipsis centred vertically
@@ -264,6 +267,8 @@ rely on the palette positions.
   labelled bars for overlapping multi-day entries. Each bar fills the dates
   it spans and can be tapped to edit it. The editor offers six theme colours
   and six reusable custom slots using hue, saturation, and value controls.
+  Scribble Valley enlarges the calendar editor and its date picker text and
+  uses bold Task and Event labels.
   Assigned colours follow the entry in local storage and exports. The editor’s
   palette icon displays a rotating rainbow, with a static rainbow under
   reduced motion. Pixel and Cyberpunk add a glow to the icon.
@@ -400,8 +405,12 @@ rely on the palette positions.
   text wordmark. Copper uses
   charcoal surfaces, wine and plum
   sidebars, antique-gold progress and popup frames, dusty-rose note links,
-  and serif headings. Copper keeps the previous Goth preference value and
-  uses a plain gradient backdrop. Black Metal uses distressed black panels,
+  and serif headings. Copper keeps the previous Goth preference value.
+  Copper's metallic frames and sidebar calendar glyph reflect device tilt
+  and gyroscope movement. The checklist workspace glow uses the selected
+  checklist's priority colour. A diagonal shine passes across copper
+  Settings icons on opening and across checkmarks as they appear. Sensor
+  lighting and the shine sweep respect reduced motion. Black Metal uses distressed black panels,
   deep-red buttons with a mottled finish, and steel-grey Notes links.
   Medium priority uses dark purple and low priority uses grey. The sidebar
   and workspace have staggered 640 ms metallic glints that pause between
@@ -410,18 +419,24 @@ rely on the palette positions.
   and occasional slow grainy CRT distortion across its scanlines. Scribble
   Valley uses original stepped landscape art, warm parchment, wooden panel
   edges, and larger VT323 text with Press Start 2P on the wordmark and
-  formatting buttons. Its date and completion text keeps the previous sizes.
+  formatting buttons. Popup text is twice its base size. Priority controls
+  and sidebar sort menus use larger bold labels. Checklist date and
+  completion text in the workspace keep their previous sizes. The supplied kookaburra sprite crosses the main
+  workspace every 30 to 180 seconds, facing the direction of travel. It only
+  flies while the workspace is visible and motion is enabled.
   The saved theme name remains `sv`.
   Saved Newsprint
   selections migrate to Pixel and saved Glass selections migrate to Pencil.
   Cyberpunk uses coral Checklist and cyan
-  Notes accents, Rajdhani headings, and a text-free circuit-board backdrop with
-  red and cyan moving signals. Its red new-checklist and blue (`#165AC8`)
+  Notes accents and Rajdhani headings. A levitating 3D wireframe sits in the
+  centre of the workspace, with glowing red laser edges and an upward
+  digital glitch. Gyroscope input subtly rotates the wireframe. The sidebar
+  uses a stationary backdrop. Its red new-checklist and blue (`#165AC8`)
   new-note buttons glitch on touch and at random intervals from 5 to 15
   seconds while visible. The other
   Cyberpunk buttons have a 280 ms glitch on touch or hover. Cyberpunk loads
   directly, and all themes use the shared bottom-to-top reveal on selection.
-  Cyberpunk signals and circuitry respond to saved HSV theme colours.
+  Cyberpunk backdrop lighting responds to saved HSV theme colours.
   Cyberpunk refreshes low-opacity grain on the workspace, field, calendar, and
   popup panels from one shared clock. The workspace can sweep a faint tracking
   band, while the sidebar grain stays stationary. Popup panels use soft
@@ -530,16 +545,17 @@ deletion must remain restricted to the app-owned support directory.
 
 - `lib/main.dart`: themes, application shell, checklist and Notes UI,
   interactions, dialogs, heart animation, and shared visual constants.
-- `lib/metal_theme.dart` and `lib/black_metal_finish.dart`: Copper and
-  Black Metal palettes, surface texture, and panel sheen.
+- `lib/metal_theme.dart`, `lib/copper_finish.dart`, and
+  `lib/black_metal_finish.dart`: Copper and Black Metal palettes, surface
+  texture, and lighting.
 - `lib/modern_themes.dart`: Pixel palette, scanlines, and shared theme backdrop.
 - `lib/appearance_motion.dart`: bottom-to-top theme reveal and Pixel CRT noise.
 - `lib/interaction_finish.dart`: task checkboxes and themed settings menus.
 - `lib/pastel_finish.dart`: Blue milk typography, material colours, and relief.
 - `lib/milk_time_picker.dart`: Blue milk time selection and glyph-level engraving.
-- `lib/sv_theme.dart`: SV palette, parchment frames, and backdrop.
+- `lib/sv_theme.dart`: Scribble Valley palette, parchment frames, and animated backdrop.
 - `lib/cyberpunk_theme.dart` and `lib/cyberpunk_backdrop.dart`: Cyberpunk
-  palette, button glitches, and animated circuitry.
+  palette, button glitches, and the animated laser hologram.
 - `lib/cyberpunk_finish.dart`: Cyberpunk grain, soft lighting, and popup frame motion.
 - `lib/credits.dart`: scrolling credits and external links.
 - `lib/theme_colours.dart`: role colours, theme overrides, and the HSV editor.
@@ -602,8 +618,8 @@ deletion must remain restricted to the app-owned support directory.
 
 ## Current verification baseline
 
-- Verified local Android APK: version 0.6.1 internal build `70`.
-- Current source baseline: 166 passing Flutter tests and clean static analysis.
+- Verified local Android APK: version 0.6.2 internal build `72`.
+- Current source baseline: 172 passing Flutter tests and clean static analysis.
   The iPhone target has passed source checks and still needs an Xcode build and
   physical-device verification. The two JVM typography tests and bounded image-input test passed for build 64. The APK includes camera-based cover
   capture, offline PaddleOCR, exact system-alarm checklist reminders,

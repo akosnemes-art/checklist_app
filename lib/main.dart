@@ -7,7 +7,7 @@ import 'dart:ui' as ui;
 import 'package:camera/camera.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart'
-    show ValueListenable, defaultTargetPlatform;
+    show ValueListenable, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/material.dart';
@@ -47,6 +47,7 @@ part 'cyberpunk_backdrop.dart';
 part 'cyberpunk_finish.dart';
 part 'cyberpunk_theme.dart';
 part 'metal_theme.dart';
+part 'copper_finish.dart';
 part 'modern_themes.dart';
 part 'theme_colours.dart';
 part 'note_formatting.dart';
@@ -89,6 +90,11 @@ const _sidebarContentInsets = EdgeInsets.fromLTRB(18, 0, 14, 0);
 const _settingsResizeDuration = Duration(milliseconds: 380);
 const _sidebarEntryMenuSize = 36.0;
 const _buildChanges = <String>[
+  'Doubled Scribble Valley popup text and made its reminders taller.',
+  'Added a red laser hologram and an upward glitch to Cyberpunk.',
+  'Added themed cover photo frames, copper checkmarks, and new launcher artwork.',
+  'Added a kookaburra and larger calendar editor text in Scribble Valley.',
+  'Copper frames follow device motion, with priority lighting and a Settings shine.',
   'Refined calendar controls and added a rainbow colour icon.',
   'Added colour-coded calendar bars, Scribble Valley, and themed icons.',
   'Added offline calendar tasks and events, date ranges, and calendar files.',
@@ -670,9 +676,12 @@ class _ChecklistAppState extends State<ChecklistApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      builder: (context, child) => _CyberpunkFrames(
-        enabled: _appTheme == AppTheme.cyberpunk,
-        child: child!,
+      builder: (context, child) => _CopperLighting(
+        enabled: _appTheme == AppTheme.copper,
+        child: _CyberpunkFrames(
+          enabled: _appTheme == AppTheme.cyberpunk,
+          child: child!,
+        ),
       ),
       home: ChecklistHome(
         appTheme: _appTheme,
@@ -2161,6 +2170,17 @@ class _ChecklistHomeState extends State<ChecklistHome>
                             )
                           : const BoxDecoration(),
                       child: _AppearanceBackdrop(
+                        showKookaburra: true,
+                        copperPriority: widget.appTheme == AppTheme.copper &&
+                                !_showNotes &&
+                                _selected != null
+                            ? _themedImportanceColor(
+                                Theme.of(context),
+                                _selected!.importance,
+                                isPastel: false,
+                                isPencil: false,
+                              )
+                            : null,
                         child: _ThemeBuildReveal(
                           progress: _themeBuild,
                           child: SafeArea(
@@ -2402,6 +2422,14 @@ class _ChecklistHomeState extends State<ChecklistHome>
                       key: const ValueKey('milk-jug-icon'),
                       size: const Size.square(18),
                       painter: _MilkJug(colour, glow: true),
+                    ),
+                  ),
+                AppTheme.copper => _CopperGlyph(
+                    shine: _settingsOpen,
+                    child: CustomPaint(
+                      key: const ValueKey('milk-jug-icon'),
+                      size: const Size.square(18),
+                      painter: _MilkJug(theme.colorScheme.onSurface),
                     ),
                   ),
                 _ => CustomPaint(
@@ -2836,6 +2864,12 @@ class _ChecklistHomeState extends State<ChecklistHome>
       onNotesPressed: _openNotes,
       onCalendarPressed: _openCalendar,
     );
+    Widget sortLabel(String label) => AppText(
+          label,
+          style: theme.appearance == AppTheme.sv
+              ? const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)
+              : null,
+        );
     final sortButton = _AppPopupMenuButton<ProjectSort>(
       popUpAnimationStyle: _cyberpunkMenuMotion(context),
       tooltip: localizeText(context, 'sort checklists'),
@@ -2847,25 +2881,25 @@ class _ChecklistHomeState extends State<ChecklistHome>
               context,
               value: ProjectSort.newest,
               checked: _sort == ProjectSort.newest,
-              child: const AppText('date · newest'),
+              child: sortLabel('date · newest'),
             ),
             _appCheckedMenuItem(
               context,
               value: ProjectSort.oldest,
               checked: _sort == ProjectSort.oldest,
-              child: const AppText('date · oldest'),
+              child: sortLabel('date · oldest'),
             ),
             _appCheckedMenuItem(
               context,
               value: ProjectSort.alphabetical,
               checked: _sort == ProjectSort.alphabetical,
-              child: const AppText('a–z'),
+              child: sortLabel('a–z'),
             ),
             _appCheckedMenuItem(
               context,
               value: ProjectSort.priority,
               checked: _sort == ProjectSort.priority,
-              child: const AppText('priority · high first'),
+              child: sortLabel('priority · high first'),
             ),
           ]),
     );
@@ -2880,25 +2914,25 @@ class _ChecklistHomeState extends State<ChecklistHome>
               context,
               value: NoteSort.newest,
               checked: _noteSort == NoteSort.newest,
-              child: const AppText('date · newest'),
+              child: sortLabel('date · newest'),
             ),
             _appCheckedMenuItem(
               context,
               value: NoteSort.oldest,
               checked: _noteSort == NoteSort.oldest,
-              child: const AppText('date · oldest'),
+              child: sortLabel('date · oldest'),
             ),
             _appCheckedMenuItem(
               context,
               value: NoteSort.alphabetical,
               checked: _noteSort == NoteSort.alphabetical,
-              child: const AppText('a–z'),
+              child: sortLabel('a–z'),
             ),
             _appCheckedMenuItem(
               context,
               value: NoteSort.category,
               checked: _noteSort == NoteSort.category,
-              child: const AppText('category · a–z'),
+              child: sortLabel('category · a–z'),
             ),
           ]),
     );
@@ -2947,6 +2981,13 @@ class _ChecklistHomeState extends State<ChecklistHome>
     final topSpacing = mobile
         ? statusBar + math.max(0, 55 - statusBar) / 2
         : MediaQuery.paddingOf(context).top + 11;
+    final sidebarRim = _surfaceSide(
+      theme,
+      theme.custom(_ThemeColour.borders) ??
+          palette?.line ??
+          modern?.border ??
+          sidebarForeground,
+    );
     final sidebar = Material(
       color: Colors.transparent,
       child: AnimatedContainer(
@@ -2957,13 +2998,9 @@ class _ChecklistHomeState extends State<ChecklistHome>
           color: sidebarColor,
           gradient: widget.isPastel ? _milkCurvature(sidebarColor) : null,
           border: Border(
-            right: _surfaceSide(
-              theme,
-              theme.custom(_ThemeColour.borders) ??
-                  palette?.line ??
-                  modern?.border ??
-                  sidebarForeground,
-            ),
+            right: theme.isCopper
+                ? sidebarRim.copyWith(color: Colors.transparent)
+                : sidebarRim,
           ),
         ),
         padding: EdgeInsets.only(top: topSpacing, bottom: 14),
@@ -3002,9 +3039,11 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                   width: 50,
                                   decoration: BoxDecoration(
                                     borderRadius: _pastelRadius(theme),
-                                    border: Border.fromBorderSide(
-                                      _surfaceSide(theme, controlFrame),
-                                    ),
+                                    border: _copperRim(
+                                        theme,
+                                        Border.fromBorderSide(
+                                          _surfaceSide(theme, controlFrame),
+                                        )),
                                   ),
                                   child: IconButtonTheme(
                                     data: const IconButtonThemeData(
@@ -3359,7 +3398,15 @@ class _ChecklistHomeState extends State<ChecklistHome>
         child: _BlackMetalPanel(
           enabled: _blackMetal,
           initialDelay: const Duration(milliseconds: 1350),
-          child: sidebar,
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: theme.isCopper
+                  ? _copperRim(theme, Border(right: sidebarRim))
+                  : null,
+            ),
+            child: sidebar,
+          ),
         ),
       ),
     );
@@ -3516,8 +3563,10 @@ class _ChecklistHomeState extends State<ChecklistHome>
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
                             borderRadius: _pastelRadius(theme),
-                            border: Border.fromBorderSide(
-                                _surfaceSide(theme, photoFrame)),
+                            border: _copperRim(
+                                theme,
+                                Border.fromBorderSide(
+                                    _surfaceSide(theme, photoFrame))),
                           ),
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
@@ -3584,8 +3633,11 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                         height: 40,
                                         decoration: BoxDecoration(
                                           borderRadius: _pastelRadius(theme),
-                                          border: Border.fromBorderSide(
-                                              _surfaceSide(theme, photoFrame)),
+                                          border: _copperRim(
+                                              theme,
+                                              Border.fromBorderSide(
+                                                  _surfaceSide(
+                                                      theme, photoFrame))),
                                         ),
                                         child: Center(
                                           child: _noteGlyph(
@@ -3727,7 +3779,8 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                 : widget.isPastel
                                     ? _PastelInsetField(
                                         borderRadius: _pastelRadius(theme))
-                                    : OutlineInputBorder(
+                                    : _copperOutline(
+                                        theme,
                                         borderRadius: _pastelRadius(theme),
                                         borderSide: _surfaceSide(
                                           theme,
@@ -3748,7 +3801,8 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                     ? _PastelInsetField(
                                         borderRadius: _pastelRadius(theme),
                                         focused: true)
-                                    : OutlineInputBorder(
+                                    : _copperOutline(
+                                        theme,
                                         borderRadius: _pastelRadius(theme),
                                         borderSide: _surfaceSide(
                                           theme,
@@ -4158,7 +4212,8 @@ class _ChecklistHomeState extends State<ChecklistHome>
                             horizontal: 18,
                             vertical: 15,
                           ),
-                          border: OutlineInputBorder(
+                          border: _copperOutline(
+                            theme,
                             borderRadius: _pastelRadius(theme),
                             borderSide: _surfaceSide(theme, composerFrameColor),
                           ),
@@ -4166,7 +4221,8 @@ class _ChecklistHomeState extends State<ChecklistHome>
                               ? const _PastelInsetField(
                                   borderRadius:
                                       BorderRadius.all(Radius.circular(28)))
-                              : OutlineInputBorder(
+                              : _copperOutline(
+                                  theme,
                                   borderRadius: _pastelRadius(theme),
                                   borderSide:
                                       _surfaceSide(theme, composerFrameColor),
@@ -4176,7 +4232,8 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                   borderRadius:
                                       BorderRadius.all(Radius.circular(28)),
                                   focused: true)
-                              : OutlineInputBorder(
+                              : _copperOutline(
+                                  theme,
                                   borderRadius: _pastelRadius(theme),
                                   borderSide: _surfaceSide(
                                       theme, composerFrameColor,
@@ -4489,7 +4546,10 @@ class _BrandWordmark extends StatelessWidget {
                 if (scaffold.isDrawerOpen) scaffold.closeDrawer();
                 onCalendarPressed();
               },
-              icon: const _AppIcon(Icons.calendar_month_outlined),
+              icon: theme.isCopper
+                  ? const _CopperGlyph(
+                      child: _AppIcon(Icons.calendar_month_outlined))
+                  : const _AppIcon(Icons.calendar_month_outlined),
             ),
           ),
         ],
@@ -4639,11 +4699,13 @@ class _BrightActionButton extends StatefulWidget {
   const _BrightActionButton({
     required this.onPressed,
     required this.child,
+    this.padding,
     super.key,
   });
 
   final VoidCallback? onPressed;
   final Widget child;
+  final EdgeInsetsGeometry? padding;
 
   @override
   State<_BrightActionButton> createState() => _BrightActionButtonState();
@@ -4678,6 +4740,7 @@ class _BrightActionButtonState extends State<_BrightActionButton> {
         context,
         style: FilledButton.styleFrom(
           backgroundColor: _isBright ? bright : normal,
+          padding: widget.padding,
         ),
       ),
       child: widget.child,
@@ -4764,8 +4827,10 @@ class _GlitchCheckmarkState extends State<_GlitchCheckmark>
             enabled: true,
             child: _cyberpunkTick(_cyberpunkRed, 21),
           )
-        : _AppIcon(Icons.check_rounded,
-            color: widget.color, size: 21, shadows: glow);
+        : appearance == AppTheme.copper
+            ? _copperCheckmark(21)
+            : _AppIcon(Icons.check_rounded,
+                color: widget.color, size: 21, shadows: glow);
     if (MediaQuery.disableAnimationsOf(context)) {
       return check;
     }
@@ -4957,11 +5022,11 @@ class _NoteDetailsDialogState extends State<_NoteDetailsDialog> {
         labelStyle: TextStyle(color: dialogForeground),
         enabledBorder: pastel
             ? _PastelInsetField(borderRadius: _pastelRadius(base))
-            : OutlineInputBorder(borderSide: _surfaceSide(base, fieldBorder)),
+            : _copperOutline(base, borderSide: _surfaceSide(base, fieldBorder)),
         focusedBorder: pastel
             ? _PastelInsetField(
                 borderRadius: _pastelRadius(base), focused: true)
-            : OutlineInputBorder(borderSide: _surfaceSide(base, fieldBorder)),
+            : _copperOutline(base, borderSide: _surfaceSide(base, fieldBorder)),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -5202,7 +5267,8 @@ class _NoteCategoryPickerDialogState extends State<_NoteCategoryPickerDialog> {
       height: 22,
       decoration: BoxDecoration(
         color: selected ? color : Colors.transparent,
-        border: Border.all(color: color, width: 2),
+        border:
+            _copperRim(Theme.of(context), Border.all(color: color, width: 2)),
       ),
       child: selected
           ? const _AppIcon(Icons.check_rounded, size: 16, color: Colors.black)
@@ -6032,6 +6098,11 @@ class _ChecklistReminderDialogState extends State<_ChecklistReminderDialog>
     final theme = Theme.of(context);
     final pastel = theme.appearance == AppTheme.pastel;
     final cyberpunk = theme.appearance == AppTheme.cyberpunk;
+    final scribble = theme.appearance == AppTheme.sv;
+    final actionStyle = scribble
+        ? TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9))
+        : null;
     void selectDate(DateTime value) {
       setState(() => _selectedDate = DateUtils.dateOnly(value));
       if (cyberpunk && !MediaQuery.disableAnimationsOf(context)) {
@@ -6062,7 +6133,11 @@ class _ChecklistReminderDialogState extends State<_ChecklistReminderDialog>
           ? const EdgeInsets.symmetric(horizontal: 18, vertical: 24)
           : null,
       contentPadding: pastel ? const EdgeInsets.fromLTRB(22, 16, 22, 20) : null,
-      actionsPadding: pastel ? const EdgeInsets.fromLTRB(22, 0, 22, 24) : null,
+      actionsPadding: pastel
+          ? const EdgeInsets.fromLTRB(22, 0, 22, 24)
+          : scribble
+              ? const EdgeInsets.fromLTRB(10, 0, 10, 12)
+              : null,
       scrollable: pastel || cyberpunk,
       title: cyberpunk
           ? _cyberpunkHudTitle(context, 'reminder')
@@ -6078,11 +6153,11 @@ class _ChecklistReminderDialogState extends State<_ChecklistReminderDialog>
           children: [
             Text(
               widget.checklistName,
-              maxLines: 1,
+              maxLines: scribble ? 2 : 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleSmall,
             ),
-            SizedBox(height: pastel ? 12 : 8),
+            SizedBox(height: pastel || scribble ? 12 : 8),
             _pastelLift(
               theme,
               Padding(
@@ -6111,11 +6186,11 @@ class _ChecklistReminderDialogState extends State<_ChecklistReminderDialog>
                   theme.colorScheme.surfaceContainer,
               inset: true,
             ),
-            SizedBox(height: pastel ? 14 : 8),
+            SizedBox(height: pastel || scribble ? 14 : 8),
             OutlinedButton.icon(
               key: const ValueKey('checklist-reminder-time'),
               onPressed: _chooseTime,
-              style: pastel
+              style: pastel || scribble
                   ? OutlinedButton.styleFrom(minimumSize: const Size(0, 48))
                   : null,
               icon: const _AppIcon(Icons.schedule_rounded),
@@ -6132,7 +6207,8 @@ class _ChecklistReminderDialogState extends State<_ChecklistReminderDialog>
               Expanded(
                 child: TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const AppText('cancel'),
+                  style: actionStyle,
+                  child: const AppText('cancel', textAlign: TextAlign.center),
                 ),
               ),
               if (widget.initialReminder != null) ...[
@@ -6140,11 +6216,12 @@ class _ChecklistReminderDialogState extends State<_ChecklistReminderDialog>
                 Expanded(
                   child: TextButton(
                     key: const ValueKey('remove-checklist-reminder'),
+                    style: actionStyle,
                     onPressed: () => Navigator.pop(
                       context,
                       const _ChecklistReminderResult(null),
                     ),
-                    child: const AppText('remove'),
+                    child: const AppText('remove', textAlign: TextAlign.center),
                   ),
                 ),
               ],
@@ -6153,7 +6230,10 @@ class _ChecklistReminderDialogState extends State<_ChecklistReminderDialog>
                 child: _BrightActionButton(
                   key: const ValueKey('save-checklist-reminder'),
                   onPressed: _save,
-                  child: const AppText('save'),
+                  padding: scribble
+                      ? const EdgeInsets.symmetric(horizontal: 4, vertical: 9)
+                      : null,
+                  child: const AppText('save', textAlign: TextAlign.center),
                 ),
               ),
             ],
@@ -6369,12 +6449,16 @@ class _CoverCropDialogState extends State<_CoverCropDialog> {
                 child: DecoratedBox(
                   key: const ValueKey('cover-crop-frame'),
                   decoration: BoxDecoration(
-                    border: Border.all(
-                      color: milk
-                          ? theme.custom(_ThemeColour.borders) ?? _milkAccent
-                          : theme.metalPalette?.checklistAccent ?? _brandPurple,
-                      width: milk ? 1.5 : 3,
-                    ),
+                    border: _copperRim(
+                        theme,
+                        Border.all(
+                          color: milk
+                              ? theme.custom(_ThemeColour.borders) ??
+                                  _milkAccent
+                              : theme.metalPalette?.checklistAccent ??
+                                  _brandPurple,
+                          width: milk ? 1.5 : 3,
+                        )),
                   ),
                 ),
               ),
@@ -6549,8 +6633,10 @@ class _CoverImageState extends State<_CoverImage> {
                     color: theme.appearance == AppTheme.pastel
                         ? null
                         : theme.colorScheme.surface.withValues(alpha: 0.62),
-                    border: Border.fromBorderSide(
-                        _surfaceSide(theme, theme.dividerColor)),
+                    border: _copperRim(
+                        theme,
+                        Border.fromBorderSide(
+                            _surfaceSide(theme, theme.dividerColor))),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -6621,13 +6707,74 @@ class _CoverImageState extends State<_CoverImage> {
         ],
       ),
     );
-    return theme.appearance == AppTheme.pastel
-        ? _pastelLift(
-            theme,
-            ClipRRect(borderRadius: coverRadius, child: cover),
-            radius: coverRadius,
-          )
-        : _cyberpunkPanelGrain(context, cover);
+    return _ChecklistCoverSurround(child: cover);
+  }
+}
+
+class _ChecklistCoverSurround extends StatelessWidget {
+  const _ChecklistCoverSurround({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final appearance = theme.appearance;
+    final radius = _pastelRadius(theme, scale: 1.4);
+    final key = const ValueKey('checklist-cover-surround');
+    final surface =
+        theme.custom(_ThemeColour.panel) ?? theme.colorScheme.surface;
+    if (appearance == AppTheme.pastel) {
+      return KeyedSubtree(
+        key: key,
+        child: _pastelLift(
+          theme,
+          Padding(
+            padding: const EdgeInsets.all(6),
+            child: ClipRRect(
+              borderRadius: _pastelRadius(theme, scale: 1.1),
+              child: child,
+            ),
+          ),
+          colour: surface,
+          radius: radius,
+        ),
+      );
+    }
+    final edge = switch (appearance) {
+      AppTheme.boi || AppTheme.pixel => theme.colorScheme.primary,
+      AppTheme.blackMetal => _blackMetalPalette.checklistAccent,
+      _ => theme.colorScheme.outline,
+    };
+    final side =
+        BorderSide(color: edge, width: appearance == AppTheme.sv ? 3 : 2);
+    final shape = switch (appearance) {
+      AppTheme.cyberpunk => _cyberpunkBevel.copyWith(side: side),
+      AppTheme.sv => _SvFrame(side: side),
+      _ => _copperFrame(theme, RoundedRectangleBorder(side: side)),
+    };
+    final shadow = switch (appearance) {
+      AppTheme.cyberpunk || AppTheme.pixel => [
+          BoxShadow(color: edge.withValues(alpha: .26), blurRadius: 8),
+        ],
+      AppTheme.sv => const [
+          BoxShadow(color: Color(0x44764230), offset: Offset(2, 3)),
+        ],
+      _ => const <BoxShadow>[],
+    };
+    return DecoratedBox(
+      key: key,
+      decoration:
+          ShapeDecoration(color: surface, shape: shape, shadows: shadow),
+      child: Padding(
+        padding: EdgeInsets.all(switch (appearance) {
+          AppTheme.cyberpunk => 9,
+          AppTheme.sv => 7,
+          _ => 5,
+        }),
+        child: _cyberpunkPanelGrain(context, child),
+      ),
+    );
   }
 }
 
@@ -7161,7 +7308,8 @@ class _ImportanceChip extends StatelessWidget {
                 color:
                     mediumRim != null ? color : color.withValues(alpha: 0.12),
                 border: mediumRim ??
-                    Border.fromBorderSide(_surfaceSide(theme, color)),
+                    _copperRim(theme,
+                        Border.fromBorderSide(_surfaceSide(theme, color))),
                 boxShadow: _priorityGlow(theme, color),
               ),
         child: Row(
@@ -7181,6 +7329,10 @@ class _ImportanceChip extends StatelessWidget {
                       ? theme.textTheme.labelLarge
                       : theme.textTheme.labelMedium)
                   ?.copyWith(
+                      fontSize: theme.appearance == AppTheme.sv ? 24 : null,
+                      fontWeight: theme.appearance == AppTheme.sv
+                          ? FontWeight.w700
+                          : null,
                       color: isPastel
                           ? _pastelAccentInk(color)
                           : mediumRim != null
@@ -7236,6 +7388,9 @@ class _ImportanceMenuLabel extends StatelessWidget {
         AppText(
           _importanceLabel(importance),
           style: theme.textTheme.bodyMedium?.copyWith(
+              fontSize: theme.appearance == AppTheme.sv ? 26 : null,
+              fontWeight:
+                  theme.appearance == AppTheme.sv ? FontWeight.w700 : null,
               color: isPastel
                   ? _pastelAccentInk(color)
                   : mediumRim != null

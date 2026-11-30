@@ -729,8 +729,10 @@ Widget _calendarHeaderFrame(ThemeData theme, Widget child,
     AppTheme.cyberpunk => _cyberpunkCalendarBevel.copyWith(
         side: BorderSide(color: _cyberpunkCalendarEdge(theme))),
     AppTheme.sv => _svControlFrame(theme),
-    _ => RoundedRectangleBorder(
-        side: BorderSide(color: theme.colorScheme.outline)),
+    _ => _copperFrame(
+        theme,
+        RoundedRectangleBorder(
+            side: BorderSide(color: theme.colorScheme.outline))),
   };
   return SizedBox.square(
     dimension: _calendarButtonSize,
@@ -855,7 +857,7 @@ class _CalendarTile extends StatelessWidget {
       AppTheme.sv => _svControlFrame(theme)
           .copyWith(side: today ? side : _svControlFrame(theme).side),
       AppTheme.pastel => RoundedRectangleBorder(borderRadius: milkRadius),
-      _ => RoundedRectangleBorder(side: side),
+      _ => _copperFrame(theme, RoundedRectangleBorder(side: side)),
     };
     final surface = theme.custom(_ThemeColour.panel) ??
         (milk && today

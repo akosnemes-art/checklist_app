@@ -42,6 +42,10 @@ class _SettingsMenuState<T> extends State<_SettingsMenu<T>> {
           size: Size.square(widget.iconSize),
           painter: _PixelDots(widget.tint ?? theme.colorScheme.primary, _open),
         ),
+      AppTheme.copper => _CopperGlyph(
+          shine: _open,
+          child: _AppIcon(Icons.more_vert_rounded, size: widget.iconSize),
+        ),
       AppTheme.cyberpunk => _CyberpunkActivation(
           active: _open,
           wordmarkMotion: true,
@@ -137,6 +141,12 @@ Widget _settingsGlyph(
   final theme = Theme.of(context);
   if (theme.appearance == AppTheme.cyberpunk) {
     return _AppIcon(icon, size: size, color: _cyberpunkRed, active: active);
+  }
+  if (theme.isCopper) {
+    return _CopperGlyph(
+      shine: settingsOpen ?? active,
+      child: _AppIcon(icon, size: size, color: colour),
+    );
   }
   if (theme.appearance != AppTheme.pixel) {
     return _AppIcon(icon, size: size, color: colour);
@@ -279,6 +289,7 @@ class _TaskCheckbox extends StatelessWidget {
                           : Colors.transparent,
                     ),
           checkColor: switch (appearance) {
+            AppTheme.copper ||
             AppTheme.cyberpunk ||
             AppTheme.pastel ||
             AppTheme.pixel =>
@@ -337,6 +348,16 @@ class _TaskCheckbox extends StatelessWidget {
               ),
           ],
         ),
+      );
+    }
+    if (appearance == AppTheme.copper) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          box(edge: theme.colorScheme.outline, fill: theme.colorScheme.surface),
+          if (checked)
+            IgnorePointer(child: Center(child: _copperCheckmark(19))),
+        ],
       );
     }
     if (appearance == AppTheme.pastel) {

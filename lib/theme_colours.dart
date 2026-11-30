@@ -202,8 +202,10 @@ class _ThemeColourDialogState extends State<_ThemeColourDialog> {
                     height: 26,
                     decoration: BoxDecoration(
                       color: colour,
-                      border: Border.all(
-                          color: Theme.of(context).colorScheme.outline),
+                      border: _copperRim(
+                          Theme.of(context),
+                          Border.all(
+                              color: Theme.of(context).colorScheme.outline)),
                     ),
                   ),
                 ),

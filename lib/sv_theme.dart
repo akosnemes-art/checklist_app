@@ -22,6 +22,32 @@ const _svOchre = Color(0xFFE5A867);
 const _svPaper = Color(0xFFFFECC8);
 const _svCheckPanel = Color(0xFFE7EDBA);
 
+Widget _svPopupTypography(BuildContext context, Widget child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(
+        textScaler: _SvPopupTextScaler(MediaQuery.textScalerOf(context)),
+      ),
+      child: child,
+    );
+
+class _SvPopupTextScaler extends TextScaler {
+  const _SvPopupTextScaler(this.system);
+
+  final TextScaler system;
+
+  @override
+  double scale(double fontSize) => system.scale(fontSize) * 2;
+
+  @override
+  double get textScaleFactor => scale(14) / 14;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _SvPopupTextScaler && system == other.system;
+
+  @override
+  int get hashCode => system.hashCode;
+}
+
 ThemeData _buildSvTheme(ThemeData light, {required bool notes}) {
   final base = _buildModernTheme(light, _svPalette, notes: notes, pixel: false);
   final typography = base.textTheme.apply(
@@ -194,4 +220,120 @@ class _SvLandscape extends CustomPainter {
 
   @override
   bool shouldRepaint(_SvLandscape oldDelegate) => oldDelegate.sky != sky;
+}
+
+class _SvKookaburra extends StatefulWidget {
+  const _SvKookaburra();
+
+  @override
+  State<_SvKookaburra> createState() => _SvKookaburraState();
+}
+
+class _SvKookaburraState extends State<_SvKookaburra>
+    with SingleTickerProviderStateMixin {
+  final _random = math.Random();
+  Timer? _nextFlight;
+  late final AppLifecycleListener _lifecycle;
+  late final AnimationController _flight;
+  bool _workspaceVisible = false;
+  ({bool fromLeft, double height, double climb})? _path;
+
+  bool get _canFly {
+    final state = WidgetsBinding.instance.lifecycleState;
+    return _workspaceVisible &&
+        (state == null || state == AppLifecycleState.resumed);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _flight = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 5),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed) setState(() => _path = null);
+      });
+    _lifecycle = AppLifecycleListener(onStateChange: (_) => _updateSchedule());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _workspaceVisible = (ModalRoute.isCurrentOf(context) ?? true) &&
+        !MediaQuery.disableAnimationsOf(context);
+    _updateSchedule();
+  }
+
+  void _updateSchedule() {
+    if (_canFly) {
+      _nextFlight ??= Timer(
+        Duration(milliseconds: 30000 + _random.nextInt(150001)),
+        _takeOff,
+      );
+      return;
+    }
+    _nextFlight?.cancel();
+    _nextFlight = null;
+    if (_path != null) {
+      _flight.stop();
+      setState(() => _path = null);
+    }
+  }
+
+  void _takeOff() {
+    _nextFlight = null;
+    if (!_canFly) return;
+    setState(() {
+      _path = (
+        fromLeft: _random.nextBool(),
+        height: .10 + _random.nextDouble() * .28,
+        climb: (_random.nextDouble() - .5) * .09,
+      );
+    });
+    _flight.forward(from: 0);
+    _updateSchedule();
+  }
+
+  @override
+  void dispose() {
+    _nextFlight?.cancel();
+    _lifecycle.dispose();
+    _flight.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final path = _path;
+    if (path == null) return const SizedBox.expand();
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final size = (bounds.maxWidth * .25).clamp(64.0, 112.0);
+        return AnimatedBuilder(
+          animation: _flight,
+          child: Transform.flip(
+            key: const ValueKey('sv-kookaburra'),
+            flipX: !path.fromLeft,
+            child: Image.asset(
+              'assets/scribble_valley/kookaburra.gif',
+              width: size,
+              height: size,
+              filterQuality: FilterQuality.none,
+              excludeFromSemantics: true,
+            ),
+          ),
+          builder: (context, sprite) {
+            final progress = _flight.value;
+            final travel = (bounds.maxWidth + size) * progress;
+            final x = path.fromLeft ? travel - size : bounds.maxWidth - travel;
+            final y = (path.height + progress * path.climb) * bounds.maxHeight;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [Positioned(left: x, top: y, child: sprite!)],
+            );
+          },
+        );
+      },
+    );
+  }
 }

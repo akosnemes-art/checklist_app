@@ -293,11 +293,13 @@ class _PhotoCameraDialogState extends State<_PhotoCameraDialog>
           decoration: BoxDecoration(
             border: pastel
                 ? null
-                : Border.all(
-                    color:
-                        theme.metalPalette?.checklistAccent ?? _defaultNoteBlue,
-                    width: 3,
-                  ),
+                : _copperRim(
+                    theme,
+                    Border.all(
+                      color: theme.metalPalette?.checklistAccent ??
+                          _defaultNoteBlue,
+                      width: 3,
+                    )),
           ),
           child: Padding(
             padding: EdgeInsets.all(pastel ? 5 : 3),

@@ -615,6 +615,115 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Scribble Valley enlarges popups, priority and sort only locally',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'checklist.welcome.v1': true,
+      'checklist.lastSeenVersion.v1': checklistRelease,
+      'checklist.theme.v1': 'sv',
+    });
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const ChecklistApp());
+    await tester.pumpAndSettle();
+
+    final priority = find.descendant(
+      of: find.byKey(const ValueKey('priority-chip-normal')),
+      matching: find.text('medium'),
+    );
+    final priorityStyle = tester.widget<Text>(priority).style!;
+    expect(priorityStyle.fontSize, 24);
+    expect(priorityStyle.fontWeight, FontWeight.w700);
+    expect(MediaQuery.textScalerOf(tester.element(priority)).scale(20), 20);
+
+    final reminderButton =
+        find.byKey(const ValueKey('checklist-reminder-button'));
+    await tester.tap(reminderButton);
+    await tester.pumpAndSettle();
+    final dialog = find.byKey(const ValueKey('checklist-reminder-dialog'));
+    final calendar = find.byKey(const ValueKey('checklist-reminder-calendar'));
+    expect(tester.widget<AlertDialog>(dialog).scrollable, isTrue);
+    expect(MediaQuery.textScalerOf(tester.element(calendar)).scale(19), 38);
+    expect(tester.getSize(calendar).height, greaterThan(280));
+
+    final timeButton = find.byKey(const ValueKey('checklist-reminder-time'));
+    await tester.ensureVisible(timeButton);
+    await tester.pumpAndSettle();
+    await tester.tap(timeButton);
+    await tester.pumpAndSettle();
+    final timePicker = find.byType(TimePickerDialog);
+    expect(timePicker, findsOneWidget);
+    final timeContext = tester.element(timePicker);
+    expect(MediaQuery.textScalerOf(timeContext).scale(16), 32);
+    expect(TimePickerTheme.of(timeContext).dialTextStyle!.fontSize, 44);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester
+        .tap(find.descendant(of: dialog, matching: find.text('cancel')));
+    await tester.pumpAndSettle();
+
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('sort checklists'));
+    await tester.pumpAndSettle();
+    final sort = tester.widget<Text>(find.text('date · newest')).style!;
+    expect(sort.fontSize, 24);
+    expect(sort.fontWeight, FontWeight.w700);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('saved covers keep their 16:9 photo inside themed frames',
+      (tester) async {
+    final imagePath = File('Checklist_app_icon_safe.png').absolute.path;
+    tester.view.physicalSize = const Size(400, 750);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final surround = find.byKey(const ValueKey('checklist-cover-surround'));
+    final photo = find.byKey(const ValueKey('checklist-cover-frame'));
+
+    for (final theme in [
+      'boi',
+      'pencil',
+      'pastel',
+      'goth',
+      'blackMetal',
+      'pixel',
+      'cyberpunk',
+      'sv'
+    ]) {
+      SharedPreferences.setMockInitialValues({
+        'checklist.welcome.v1': true,
+        'checklist.lastSeenVersion.v1': checklistRelease,
+        'checklist.theme.v1': theme,
+        'checklist.projects.v1':
+            '[{"id":"cover","name":"Framed","createdAt":"2026-11-21T10:00:00.000Z","coverImagePath":"$imagePath","tasks":[]}]',
+      });
+      await tester.pumpWidget(ChecklistApp(key: ValueKey(theme)));
+      await tester.pumpAndSettle();
+
+      final size = tester.getSize(photo);
+      expect(size.aspectRatio, closeTo(16 / 9, .001));
+      expect(tester.getSize(surround).width, greaterThan(size.width));
+      if (theme == 'pastel') {
+        expect(find.descendant(of: surround, matching: find.byType(ClipRRect)),
+            findsOneWidget);
+      } else {
+        final frame =
+            tester.widget<DecoratedBox>(surround).decoration as ShapeDecoration;
+        expect(frame.shape, isA<OutlinedBorder>());
+        if (theme == 'cyberpunk') {
+          expect(frame.shape, isA<BeveledRectangleBorder>());
+          expect(frame.shadows, isNotEmpty);
+        }
+        if (theme == 'sv') {
+          expect((frame.shape as OutlinedBorder).side.width, 3);
+        }
+      }
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('Android task composer omits the done instruction', (
     tester,
   ) async {

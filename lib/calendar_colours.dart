@@ -201,8 +201,10 @@ class _CalendarSwatchFace extends StatelessWidget {
           borderRadius:
               const BorderRadius.only(bottomRight: Radius.circular(6))),
       AppTheme.sv => _svControlFrame(theme).copyWith(side: edge),
-      _ => RoundedRectangleBorder(
-          borderRadius: _pastelRadius(theme, scale: .45), side: edge),
+      _ => _copperFrame(
+          theme,
+          RoundedRectangleBorder(
+              borderRadius: _pastelRadius(theme, scale: .45), side: edge)),
     };
     final fill = colour ?? theme.colorScheme.surface;
     final mark = Center(
@@ -240,8 +242,10 @@ SliderComponentShape _calendarSliderThumb(ThemeData theme) {
         borderRadius: BorderRadius.only(bottomRight: Radius.circular(4)),
       ),
     AppTheme.sv => _svControlFrame(theme),
-    _ =>
-      RoundedRectangleBorder(borderRadius: _pastelRadius(theme), side: border),
+    _ => _copperFrame(
+        theme,
+        RoundedRectangleBorder(
+            borderRadius: _pastelRadius(theme), side: border)),
   };
   final colour = switch (theme.appearance) {
     AppTheme.cyberpunk => _cyberpunkRed,

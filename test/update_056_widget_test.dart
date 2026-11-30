@@ -148,18 +148,18 @@ void main() {
     expect(icon().shadows!.single.blurRadius, 5);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets('Cyberpunk moving signals repaint after applying an HSV colour',
+  testWidgets(
+      'Cyberpunk hologram lighting repaints after applying an HSV colour',
       (tester) async {
     await _load(tester, 'cyberpunk');
     final background = find.descendant(
       of: _key('workspace-surface'),
-      matching: _key('cyberpunk-circuit-background'),
+      matching: _key('cyberpunk-hologram-background'),
     );
     CustomPainter signals() {
       final boundary = tester.widget<RepaintBoundary>(find.descendant(
         of: background,
-        matching: find
-            .byWidgetPredicate((w) => w is RepaintBoundary && w.key == null),
+        matching: _key('cyberpunk-hologram'),
       ));
       return (boundary.child! as CustomPaint).painter!;
     }

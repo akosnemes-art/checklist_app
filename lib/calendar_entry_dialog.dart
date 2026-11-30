@@ -102,12 +102,18 @@ class _CalendarEntryDialogState extends State<_CalendarEntryDialog> {
   @override
   Widget build(BuildContext context) {
     final labels = MaterialLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scribble = theme.appearance == AppTheme.sv;
+    final editorText = scribble ? const TextStyle(fontSize: 24) : null;
+    final kindText = editorText?.copyWith(fontWeight: FontWeight.w700);
     return _popupAlert(
       context,
       key: const ValueKey('calendar-entry-editor'),
       scrollable: true,
       title: AppText(
-          widget.entry == null ? 'add task or event' : 'edit calendar entry'),
+        widget.entry == null ? 'add task or event' : 'edit calendar entry',
+        style: scribble ? const TextStyle(fontSize: 32) : null,
+      ),
       content: SizedBox(
         width: 380,
         child: Column(
@@ -132,7 +138,7 @@ class _CalendarEntryDialogState extends State<_CalendarEntryDialog> {
                               : null,
                         ),
                         onPressed: () => setState(() => _kind = kind),
-                        child: AppText(kind.name),
+                        child: AppText(kind.name, style: kindText),
                       ),
                     ),
                   ),
@@ -142,8 +148,12 @@ class _CalendarEntryDialogState extends State<_CalendarEntryDialog> {
             TextField(
               key: const ValueKey('calendar-entry-title'),
               controller: _title,
-              decoration:
-                  InputDecoration(labelText: localizeText(context, 'title')),
+              style: editorText,
+              decoration: InputDecoration(
+                labelText: localizeText(context, 'title'),
+                labelStyle: editorText,
+                floatingLabelStyle: editorText,
+              ),
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               onChanged: (_) => setState(() {}),
@@ -158,8 +168,10 @@ class _CalendarEntryDialogState extends State<_CalendarEntryDialog> {
                 leading: _calendarIcon(
                     Theme.of(context), Icons.calendar_month_outlined,
                     size: 24),
-                title: AppText(start ? 'start date' : 'end date'),
-                subtitle: Text(labels.formatFullDate(start ? _start : _end)),
+                title: AppText(start ? 'start date' : 'end date',
+                    style: editorText),
+                subtitle: Text(labels.formatFullDate(start ? _start : _end),
+                    style: editorText),
                 onTap: () => _pickDate(start: start),
               ),
             if (_start != _end)
@@ -167,7 +179,7 @@ class _CalendarEntryDialogState extends State<_CalendarEntryDialog> {
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton(
                   onPressed: () => setState(() => _end = _start),
-                  child: const AppText('same day'),
+                  child: AppText('same day', style: editorText),
                 ),
               ),
             _IconPressScope(
@@ -176,7 +188,7 @@ class _CalendarEntryDialogState extends State<_CalendarEntryDialog> {
                 key: const ValueKey('calendar-entry-colour'),
                 contentPadding: EdgeInsets.zero,
                 leading: const _CalendarPaletteIcon(),
-                title: const AppText('colour'),
+                title: AppText('colour', style: editorText),
                 trailing: _CalendarSwatchFace(
                   size: 26,
                   colour: _colour == null
@@ -194,7 +206,7 @@ class _CalendarEntryDialogState extends State<_CalendarEntryDialog> {
                 leading: _AppIcon(_completed
                     ? Icons.check_box_outlined
                     : Icons.check_box_outline_blank),
-                title: const AppText('completed'),
+                title: AppText('completed', style: editorText),
                 selected: _completed,
                 onTap: () => setState(() => _completed = !_completed),
               ),
@@ -205,16 +217,16 @@ class _CalendarEntryDialogState extends State<_CalendarEntryDialog> {
         if (widget.entry != null)
           TextButton(
             onPressed: () => Navigator.pop(context, const _CalendarEdit(null)),
-            child: const AppText('delete'),
+            child: AppText('delete', style: editorText),
           ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const AppText('cancel'),
+          child: AppText('cancel', style: editorText),
         ),
         _BrightActionButton(
           key: const ValueKey('calendar-save-entry'),
           onPressed: _title.text.trim().isEmpty ? null : _save,
-          child: const AppText('save'),
+          child: AppText('save', style: editorText),
         ),
       ],
     );

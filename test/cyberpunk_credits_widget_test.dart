@@ -32,7 +32,7 @@ Future<void> _openSettings(WidgetTester tester) async {
 
 void main() {
   testWidgets(
-      'Cyberpunk reveals the workspace immediately and uses animated circuitry',
+      'Cyberpunk reveals the workspace immediately and uses the moving red hologram',
       (tester) async {
     await _openSettings(tester);
     await _tap(tester, _key('settings-themes'));
@@ -63,14 +63,13 @@ void main() {
     expect(theme.brightness, Brightness.dark);
     expect(theme.colorScheme.primary, const Color(0xFFFF7881));
     expect(theme.textTheme.headlineMedium?.fontFamily, 'Rajdhani');
-    final circuits = _key('cyberpunk-circuit-background');
-    expect(circuits, findsNWidgets(2));
-    expect(find.descendant(of: circuits, matching: find.byType(Text)),
+    final backdrop = _key('cyberpunk-hologram-background');
+    expect(backdrop, findsNWidgets(2));
+    expect(find.descendant(of: backdrop, matching: find.byType(Text)),
         findsNothing);
     final signals = find.descendant(
-      of: find.descendant(of: workspace, matching: circuits),
-      matching:
-          find.byWidgetPredicate((w) => w is RepaintBoundary && w.key == null),
+      of: find.descendant(of: workspace, matching: backdrop),
+      matching: _key('cyberpunk-hologram'),
     );
     Future<Uint8List> pixels() async {
       final boundary = tester.renderObject<RenderRepaintBoundary>(signals);
@@ -90,6 +89,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 320));
     expect(await pixels(), isNot(orderedEquals(first)));
 
+    final dynamic painter =
+        (tester.widget<RepaintBoundary>(signals).child! as CustomPaint)
+            .painter!;
+    final orientation = painter.rotation as ValueNotifier<Offset>;
+    final beforeTilt = await pixels();
+    orientation.value = const Offset(.18, -.15);
+    await tester.pump();
+    expect(await pixels(), isNot(orderedEquals(beforeTilt)));
+
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
@@ -103,7 +111,7 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets('Saved Cyberpunk opens directly with its circuit background',
+  testWidgets('Saved Cyberpunk opens directly with its red hologram',
       (tester) async {
     SharedPreferences.setMockInitialValues({
       'checklist.welcome.v1': true,
@@ -117,7 +125,7 @@ void main() {
     expect(frames, lessThan(20));
     expect(find.text('Saved checklist'), findsOneWidget);
     expect(_key('cyberpunk-intro'), findsNothing);
-    expect(_key('cyberpunk-circuit-background'), findsOneWidget);
+    expect(_key('cyberpunk-hologram-background'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets(

@@ -12,14 +12,14 @@ class _ThemedDayPicker extends StatefulWidget {
     required this.firstDate,
     required this.lastDate,
     required this.onChanged,
-    this.calendarIcons = false,
+    this.entryEditor = false,
   });
 
   final DateTime date;
   final DateTime firstDate;
   final DateTime lastDate;
   final ValueChanged<DateTime> onChanged;
-  final bool calendarIcons;
+  final bool entryEditor;
 
   @override
   State<_ThemedDayPicker> createState() => _ThemedDayPickerState();
@@ -43,10 +43,11 @@ class _ThemedDayPickerState extends State<_ThemedDayPicker> {
   Widget build(BuildContext context) {
     final labels = MaterialLocalizations.of(context);
     final theme = Theme.of(context);
+    final scribbleDateSize = widget.entryEditor ? 23.0 : 19.0;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final offset = DateUtils.firstDayOffset(_month.year, _month.month, labels);
     final last = DateUtils.getDaysInMonth(_month.year, _month.month);
-    Widget glyph(IconData icon, {bool active = false}) => widget.calendarIcons
+    Widget glyph(IconData icon, {bool active = false}) => widget.entryEditor
         ? _calendarIcon(theme, icon, size: 24, active: active)
         : _AppIcon(icon, active: active);
     return Column(
@@ -60,7 +61,11 @@ class _ThemedDayPickerState extends State<_ThemedDayPicker> {
                 onPressed: () => setState(() => _years = !_years),
                 icon: glyph(Icons.arrow_drop_down, active: _years),
                 label: Text(labels.formatMonthYear(_month),
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                    style: widget.entryEditor && theme.appearance == AppTheme.sv
+                        ? const TextStyle(fontSize: 23)
+                        : null,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
               ),
             ),
           ),
@@ -87,7 +92,8 @@ class _ThemedDayPickerState extends State<_ThemedDayPicker> {
             child: DatePickerTheme(
               data: DatePickerTheme.of(context).copyWith(
                 yearStyle: theme.appearance == AppTheme.sv
-                    ? theme.textTheme.bodyLarge?.copyWith(fontSize: 19)
+                    ? theme.textTheme.bodyLarge
+                        ?.copyWith(fontSize: scribbleDateSize)
                     : null,
               ),
               child: YearPicker(
@@ -128,7 +134,7 @@ class _ThemedDayPickerState extends State<_ThemedDayPicker> {
                 ]),
                 for (var row = 0; row * 7 < offset + last; row++)
                   SizedBox(
-                    height: 36,
+                    height: theme.appearance == AppTheme.sv ? 48 : 36,
                     child: Row(children: [
                       for (var column = 0; column < 7; column++)
                         Expanded(
@@ -152,6 +158,7 @@ class _ThemedDayPickerState extends State<_ThemedDayPicker> {
     final labels = MaterialLocalizations.of(context);
     final theme = Theme.of(context);
     final style = DatePickerTheme.of(context);
+    final scribbleDateSize = widget.entryEditor ? 23.0 : 19.0;
     final selected = DateUtils.isSameDay(day, widget.date);
     final today = DateUtils.isSameDay(day, DateTime.now());
     final enabled =
@@ -170,10 +177,12 @@ class _ThemedDayPickerState extends State<_ThemedDayPicker> {
                 ?.resolve(states) ??
             (selected ? theme.colorScheme.primary : Colors.transparent);
     final shape = style.dayShape?.resolve(states) ??
-        RoundedRectangleBorder(
-            side: today
-                ? BorderSide(color: theme.colorScheme.primary)
-                : BorderSide.none);
+        _copperFrame(
+            theme,
+            RoundedRectangleBorder(
+                side: today
+                    ? BorderSide(color: theme.colorScheme.primary)
+                    : BorderSide.none));
     final VoidCallback? select = enabled ? () => widget.onChanged(day) : null;
     return Semantics(
       label: '${labels.formatDecimal(day.day)}, ${labels.formatFullDate(day)}',
@@ -200,7 +209,8 @@ class _ThemedDayPickerState extends State<_ThemedDayPicker> {
           labels.formatDecimal(day.day),
           style: style.dayStyle ??
               (theme.appearance == AppTheme.sv
-                  ? theme.textTheme.bodyLarge?.copyWith(fontSize: 19)
+                  ? theme.textTheme.bodyLarge
+                      ?.copyWith(fontSize: scribbleDateSize)
                   : null),
         ),
       ),
@@ -236,11 +246,16 @@ class _ThemedDateDialogState extends State<_ThemedDateDialog> {
   @override
   Widget build(BuildContext context) {
     final labels = MaterialLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scribble = theme.appearance == AppTheme.sv;
+    final editorText = scribble ? const TextStyle(fontSize: 24) : null;
     return _popupAlert(
       context,
       scrollable: true,
       title: Row(children: [
-        Expanded(child: Text(labels.datePickerHelpText)),
+        Expanded(
+            child: Text(labels.datePickerHelpText,
+                style: scribble ? const TextStyle(fontSize: 32) : null)),
         IconButton(
           key: const ValueKey('themed-picker-input'),
           tooltip: _manual
@@ -260,12 +275,22 @@ class _ThemedDateDialogState extends State<_ThemedDateDialog> {
         child: _manual
             ? Form(
                 key: _form,
-                child: InputDatePickerFormField(
-                  initialDate: _date,
-                  firstDate: widget.first,
-                  lastDate: widget.last,
-                  autofocus: true,
-                  onDateSaved: (day) => _date = day,
+                child: Theme(
+                  data: scribble
+                      ? theme.copyWith(
+                          textTheme: theme.textTheme.copyWith(
+                            bodyLarge: theme.textTheme.bodyLarge
+                                ?.copyWith(fontSize: 24),
+                          ),
+                        )
+                      : theme,
+                  child: InputDatePickerFormField(
+                    initialDate: _date,
+                    firstDate: widget.first,
+                    lastDate: widget.last,
+                    autofocus: true,
+                    onDateSaved: (day) => _date = day,
+                  ),
                 ),
               )
             : _ThemedDayPicker(
@@ -273,18 +298,18 @@ class _ThemedDateDialogState extends State<_ThemedDateDialog> {
                 firstDate: widget.first,
                 lastDate: widget.last,
                 onChanged: (day) => setState(() => _date = day),
-                calendarIcons: true,
+                entryEditor: true,
               ),
       ),
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(labels.cancelButtonLabel)),
+            child: Text(labels.cancelButtonLabel, style: editorText)),
         _BrightActionButton(
           onPressed: () {
             if (_saveInput()) Navigator.pop(context, _date);
           },
-          child: Text(labels.okButtonLabel),
+          child: Text(labels.okButtonLabel, style: editorText),
         ),
       ],
     );

@@ -560,6 +560,74 @@ void main() {
     expect(painter.colour, tester.widget<Icon>(pencil).color);
   });
 
+  testWidgets('Scribble Valley editor enlarges dates and bolds Task and Event',
+      (tester) async {
+    await openCalendar(tester,
+        mobile: true, viewport: const Size(360, 600), theme: 'sv');
+    await tester.tap(key('calendar-add-entry'));
+    await tester.pumpAndSettle();
+
+    for (final kind in ['task', 'event']) {
+      final label = find.descendant(
+          of: key('calendar-kind-$kind'), matching: find.text(kind));
+      final style = tester.widget<Text>(label).style!;
+      expect(style.fontSize, 24);
+      expect(style.fontWeight, FontWeight.w700);
+    }
+    for (final date in ['start', 'end']) {
+      final tile = tester.widget<ListTile>(key('calendar-$date-date'));
+      expect((tile.subtitle! as Text).style!.fontSize, 24);
+    }
+    expect(
+        tester.widget<TextField>(key('calendar-entry-title')).style!.fontSize,
+        24);
+    final end = key('calendar-end-date');
+    await tester.ensureVisible(end);
+    await tester.pumpAndSettle();
+    await tester.tap(end);
+    await tester.pumpAndSettle();
+    final picker = find.ancestor(
+        of: key('themed-picker-input'), matching: find.byType(AlertDialog));
+    final day = find.descendant(of: picker, matching: find.text('12'));
+    final confirm = find.descendant(of: picker, matching: find.text('OK'));
+    expect(tester.widget<Text>(day).style!.fontSize, 23);
+    expect(tester.widget<Text>(confirm).style!.fontSize, 24);
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(picker, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Scribble Valley kookaburra travels facing its direction',
+      (tester) async {
+    await openCalendar(tester, theme: 'sv', navigate: false);
+    final bird =
+        find.byKey(const ValueKey('sv-kookaburra'), skipOffstage: false);
+    tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 29));
+    expect(bird, findsNothing);
+    for (var i = 30; i <= 180 && bird.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(bird, findsOneWidget);
+    expect(find.descendant(of: bird, matching: find.byType(Image)),
+        findsOneWidget);
+    final transform = tester.widget<Transform>(bird);
+    final fromLeft = transform.transform.storage.first > 0;
+    final firstX = tester.getCenter(bird).dx;
+    await tester.pump(const Duration(seconds: 1));
+    final secondX = tester.getCenter(bird).dx;
+    expect(secondX, fromLeft ? greaterThan(firstX) : lessThan(firstX));
+
+    await tester.tap(key('workspace-calendar-button'));
+    await tester.pumpAndSettle();
+    expect(bird, findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
   testWidgets('calendar creates a same-day task and edits its completion',
       (tester) async {
     await openCalendar(tester, mobile: true);
