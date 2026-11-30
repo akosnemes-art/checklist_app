@@ -134,8 +134,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-      'new entry opens the naming dialog and persists its chosen date without an alarm',
+  testWidgets('raised add actions keep the checklist naming and date workflow',
       (tester) async {
     await openCalendar(tester);
     await tester.tap(find.byTooltip('Next month'));
@@ -144,7 +143,12 @@ void main() {
     await tester.tap(calendarDay(next));
     await tester.pumpAndSettle();
     expect(find.text('open it'), findsNothing);
-    await tester.tap(find.text('new entry'));
+    expect(find.text('new entry'), findsNothing);
+    for (final name in ['calendar-add-from-day', 'calendar-add-checklist']) {
+      final style = tester.widget<TextButton>(key(name)).style!;
+      expect(style.elevation!.resolve({}), 1.5);
+    }
+    await tester.tap(find.text('add new checklist'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Garden jobs');
     await tester.tap(key('create-checklist'));
@@ -186,7 +190,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(calendarDay(date(6)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('neuer Eintrag'));
+    await tester.tap(find.text('neue Checkliste hinzufügen'));
     await tester.pumpAndSettle();
     expect(key('create-checklist'), findsOneWidget);
     await tester.binding.handlePopRoute();
@@ -233,13 +237,54 @@ void main() {
           .map((widget) => widget.decoration)
           .whereType<ShapeDecoration>()
           .first;
-      expect(frame(mode), frame(menu));
       final previous = find.byTooltip('Previous month');
       final next = find.byTooltip('Next month');
-      expect(tester.getSize(previous), const Size.square(44));
-      expect(tester.getSize(next), const Size.square(44));
-      expect(frame(previous), frame(mode));
-      expect(frame(next), frame(mode));
+      final labels = MaterialLocalizations.of(tester.element(mode));
+      final back = find.byTooltip(labels.backButtonTooltip);
+      for (final button in [back, mode, menu, previous, next]) {
+        expect(tester.getSize(button), const Size.square(44));
+      }
+      if (theme == 'pastel') {
+        for (final button in [back, mode, menu, previous, next]) {
+          final shell = find
+              .ancestor(of: button, matching: key('calendar-control-frame'))
+              .first;
+          final face = find.descendant(
+              of: shell, matching: key('calendar-milk-control-face'));
+          final size = tester.getSize(face);
+          expect(
+              size.width,
+              closeTo(
+                  button == back || button == menu ? 44 * 2 / 3 : 44, .001));
+          expect(size.height, size.width);
+          expect(tester.getCenter(face), tester.getCenter(button));
+        }
+      } else {
+        for (final button in [back, previous, next, menu]) {
+          expect(frame(button), frame(mode));
+        }
+        if (theme == 'sv') {
+          final addTheme = Theme.of(tester.element(key('calendar-add-entry')));
+          final brown =
+              addTheme.textButtonTheme.style!.backgroundColor!.resolve({});
+          expect(brown, const Color(0xFFE5A867));
+          expect(frame(mode).color, brown);
+        }
+        if (theme == 'pixel') {
+          for (final (button, icon) in [
+            (back, Icons.arrow_back_rounded),
+            (mode, Icons.calendar_month_outlined),
+            (previous, Icons.chevron_left),
+            (next, Icons.chevron_right),
+          ]) {
+            final glyph = find.descendant(
+                of: button, matching: key('pixel-icon-${icon.codePoint}'));
+            final dynamic painter = tester.widget<CustomPaint>(glyph).painter;
+            expect(painter.colour, appearance.colorScheme.primary);
+            expect(painter.glow, isTrue);
+          }
+        }
+      }
       expect(
           tester
               .widget<Icon>(find.descendant(
@@ -691,6 +736,35 @@ void main() {
         findsOneWidget);
     expect(find.byType(DatePickerDialog), findsNothing);
   });
+
+  for (final theme in ['boi', 'pixel', 'cyberpunk']) {
+    testWidgets(
+        'calendar palette animates and respects reduced motion in $theme',
+        (tester) async {
+      await openCalendar(tester, mobile: true, theme: theme);
+      await tester.tap(key('calendar-add-entry'));
+      await tester.pumpAndSettle();
+      final rainbow = key('calendar-palette-rainbow');
+      final animation = tester.widget<AnimatedBuilder>(rainbow).animation
+          as Animation<double>;
+      expect(find.descendant(of: rainbow, matching: find.byType(ShaderMask)),
+          findsOneWidget);
+      expect(key('calendar-palette-glow'),
+          theme == 'boi' ? findsNothing : findsOneWidget);
+      expect(animation.value, 0);
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(animation.value, greaterThan(0));
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      await tester.pumpAndSettle();
+      expect(animation.value, 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('calendar settings export and merge a local calendar file',
       (tester) async {

@@ -89,6 +89,7 @@ const _sidebarContentInsets = EdgeInsets.fromLTRB(18, 0, 14, 0);
 const _settingsResizeDuration = Duration(milliseconds: 380);
 const _sidebarEntryMenuSize = 36.0;
 const _buildChanges = <String>[
+  'Refined calendar controls and added a rainbow colour icon.',
   'Added colour-coded calendar bars, Scribble Valley, and themed icons.',
   'Added offline calendar tasks and events, date ranges, and calendar files.',
   'Added calendar views and refined the Cyberpunk theme.',

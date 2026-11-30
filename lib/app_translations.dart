@@ -18,7 +18,7 @@ const _frenchAndCzech = <String, (String, String)>{
     "Přidána zobrazení kalendáře a vylepšen motiv Cyberpunk."
   ),
   "calendar": ("calendrier", "kalendář"),
-  "new entry": ("nouvelle entrée", "nový záznam"),
+  "add new checklist": ("ajouter une liste", "přidat nový seznam"),
   "open it": ("ouvrir", "otevřít"),
   "Added a calendar for checklists and reminders.": (
     "J’ai ajouté un calendrier pour les listes et les rappels.",

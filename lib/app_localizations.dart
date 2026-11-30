@@ -34,7 +34,7 @@ const _hungarian = <String, String>{
   "Added calendar views and refined the Cyberpunk theme.":
       "Új naptárnézetek és finomított Cyberpunk téma.",
   "calendar": "naptár",
-  "new entry": "új bejegyzés",
+  "add new checklist": "új lista hozzáadása",
   "open it": "megnyitás",
   "Added a calendar for checklists and reminders.":
       "Naptárat adtam a listákhoz és az emlékeztetőkhöz.",
@@ -430,6 +430,13 @@ const _hungarian = <String, String>{
 
 const _calendarTranslations =
     <String, (String, String, String, String, String)>{
+  'Refined calendar controls and added a rainbow colour icon.': (
+    'Finomodtak a naptár vezérlői, és szivárványszínű lett a szín ikonja.',
+    'Les commandes du calendrier ont été affinées et une icône de couleur arc-en-ciel a été ajoutée.',
+    'Ovládání kalendáře bylo vylepšeno a přibyla duhová ikona barvy.',
+    'Die Kalendersteuerung wurde überarbeitet und ein Regenbogen-Farbsymbol hinzugefügt.',
+    '优化了日历控件，并加入了彩虹颜色图标。',
+  ),
   'theme colours': (
     'témaszínek',
     'couleurs du thème',

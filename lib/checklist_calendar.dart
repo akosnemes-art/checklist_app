@@ -479,6 +479,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
                   _calendarNavigationButton(
                     context,
                     icon: Icons.arrow_back_rounded,
+                    compactMilkFace: true,
                     tooltip: material.backButtonTooltip,
                     onPressed: () => Navigator.maybePop(context),
                   ),
@@ -522,9 +523,9 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
                                 value: -1,
                                 child: Text(material.currentDateLabel)),
                           ]),
-                      child: const Center(
-                        child: _AppIcon(Icons.calendar_month_outlined,
-                            size: _calendarIconSize),
+                      child: Center(
+                        child:
+                            _calendarIcon(theme, Icons.calendar_month_outlined),
                       ),
                     ),
                   ),
@@ -535,6 +536,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
                       iconKey: const ValueKey('calendar-view-settings'),
                       dimension: _calendarButtonSize,
                       iconSize: _calendarIconSize,
+                      colour: _calendarIconColour(theme),
                       showPastelFace: false,
                       tooltip: localizeText(context, 'calendar settings'),
                       onSelected: _transfer,
@@ -551,6 +553,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
                         ),
                       ],
                     ),
+                    compactMilkFace: true,
                   ),
                 ]),
                 if (cyberpunk)
@@ -573,8 +576,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
                         child: TextButton.icon(
                           key: const ValueKey('calendar-add-entry'),
                           onPressed: _busy ? null : () => _editEntry(_anchor),
-                          icon: const _AppIcon(Icons.add_rounded,
-                              size: _calendarIconSize),
+                          icon: _calendarIcon(theme, Icons.add_rounded),
                           label: const AppText('add task or event'),
                         ),
                       ),
@@ -646,51 +648,112 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
 const _calendarButtonSize = 44.0;
 const _calendarIconSize = 21.0;
 
+Color? _calendarIconColour(ThemeData theme) => switch (theme.appearance) {
+      AppTheme.pixel => theme.colorScheme.primary,
+      AppTheme.sv => _svControlInk(theme),
+      _ => null,
+    };
+
+Widget _calendarIcon(
+  ThemeData theme,
+  IconData icon, {
+  double size = _calendarIconSize,
+  bool active = false,
+}) {
+  final colour = _calendarIconColour(theme);
+  return _AppIcon(
+    icon,
+    size: size,
+    color: colour,
+    active: active,
+    shadows: theme.appearance == AppTheme.pixel
+        ? [Shadow(color: colour!, blurRadius: 5)]
+        : null,
+  );
+}
+
 Widget _calendarNavigationButton(
   BuildContext context, {
   required IconData icon,
   required String tooltip,
   required VoidCallback onPressed,
-}) =>
-    _calendarHeaderFrame(
-      Theme.of(context),
-      Tooltip(
-        message: tooltip,
-        child: Semantics(
-          button: true,
-          child: _IconPressScope(
-            child: InkWell(
-              onTap: onPressed,
-              child: Center(child: _AppIcon(icon, size: _calendarIconSize)),
-            ),
+  bool compactMilkFace = false,
+}) {
+  final theme = Theme.of(context);
+  return _calendarHeaderFrame(
+    theme,
+    Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        child: _IconPressScope(
+          child: InkWell(
+            onTap: onPressed,
+            child: Center(child: _calendarIcon(theme, icon)),
           ),
         ),
       ),
-    );
+    ),
+    compactMilkFace: compactMilkFace,
+  );
+}
 
-Widget _calendarHeaderFrame(ThemeData theme, Widget child) {
+Widget _calendarHeaderFrame(ThemeData theme, Widget child,
+    {bool compactMilkFace = false}) {
+  if (theme.appearance == AppTheme.pastel) {
+    final scale = compactMilkFace ? 2 / 3 : 1.0;
+    return SizedBox.square(
+      dimension: _calendarButtonSize,
+      child: Stack(
+        key: const ValueKey('calendar-control-frame'),
+        fit: StackFit.expand,
+        children: [
+          Center(
+            child: SizedBox.square(
+              key: const ValueKey('calendar-milk-control-face'),
+              dimension: _calendarButtonSize * scale,
+              child: _PastelPressFace(
+                radius: _pastelRadius(theme, scale: scale),
+                colour: theme.custom(_ThemeColour.panel) ?? _milkSurface,
+                pressed: false,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+          child,
+        ],
+      ),
+    );
+  }
   final shape = switch (theme.appearance) {
     AppTheme.cyberpunk => _cyberpunkCalendarBevel.copyWith(
         side: BorderSide(color: _cyberpunkCalendarEdge(theme))),
     AppTheme.sv => _svControlFrame(theme),
-    AppTheme.pastel => _pastelShape(theme),
     _ => RoundedRectangleBorder(
         side: BorderSide(color: theme.colorScheme.outline)),
   };
-  final face = DecoratedBox(
-    decoration: ShapeDecoration(shape: shape),
-    child: child,
-  );
   return SizedBox.square(
     dimension: _calendarButtonSize,
-    child: theme.appearance == AppTheme.pastel
-        ? _PastelPressFace(
-            radius: _pastelRadius(theme),
-            colour: theme.custom(_ThemeColour.panel) ?? _milkSurface,
-            pressed: false,
-            child: face,
-          )
-        : face,
+    child: DecoratedBox(
+      decoration: ShapeDecoration(
+        color: theme.appearance == AppTheme.sv ? _svControlFace(theme) : null,
+        shape: shape,
+      ),
+      child: child,
+    ),
+  );
+}
+
+ButtonStyle? _calendarCreationStyle(ThemeData theme) {
+  if (theme.appearance == AppTheme.pastel) return null;
+  final wood = theme.appearance == AppTheme.sv;
+  return TextButton.styleFrom(
+    backgroundColor:
+        wood ? _svControlFace(theme) : theme.colorScheme.surfaceContainerHigh,
+    foregroundColor: wood ? _svControlInk(theme) : null,
+    shadowColor: theme.colorScheme.shadow.withValues(alpha: .42),
+    surfaceTintColor: Colors.transparent,
+    elevation: 1.5,
   );
 }
 
@@ -1201,13 +1264,17 @@ class _CalendarDayDialogState extends State<_CalendarDayDialog> {
       actions: [
         TextButton(
           key: const ValueKey('calendar-add-from-day'),
+          style: _calendarCreationStyle(theme),
           onPressed: widget.onAdd,
           child: const AppText('add task or event'),
         ),
         TextButton(
-            onPressed: () =>
-                Navigator.pop(context, (day: widget.day, project: null)),
-            child: const AppText('new entry')),
+          key: const ValueKey('calendar-add-checklist'),
+          style: _calendarCreationStyle(theme),
+          onPressed: () =>
+              Navigator.pop(context, (day: widget.day, project: null)),
+          child: const AppText('add new checklist'),
+        ),
         if (project != null)
           FilledButton(
               onPressed: () =>

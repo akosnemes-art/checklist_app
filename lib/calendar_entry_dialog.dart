@@ -155,7 +155,9 @@ class _CalendarEntryDialogState extends State<_CalendarEntryDialog> {
                 key: ValueKey(
                     start ? 'calendar-start-date' : 'calendar-end-date'),
                 contentPadding: EdgeInsets.zero,
-                leading: const _AppIcon(Icons.calendar_month_outlined),
+                leading: _calendarIcon(
+                    Theme.of(context), Icons.calendar_month_outlined,
+                    size: 24),
                 title: AppText(start ? 'start date' : 'end date'),
                 subtitle: Text(labels.formatFullDate(start ? _start : _end)),
                 onTap: () => _pickDate(start: start),
@@ -168,19 +170,21 @@ class _CalendarEntryDialogState extends State<_CalendarEntryDialog> {
                   child: const AppText('same day'),
                 ),
               ),
-            ListTile(
-              dense: true,
-              key: const ValueKey('calendar-entry-colour'),
-              contentPadding: EdgeInsets.zero,
-              leading: const _AppIcon(Icons.palette_outlined),
-              title: const AppText('colour'),
-              trailing: _CalendarSwatchFace(
-                size: 26,
-                colour: _colour == null
-                    ? _defaultCalendarEntryColour(Theme.of(context), _kind)
-                    : Color(_colour!),
+            _IconPressScope(
+              child: ListTile(
+                dense: true,
+                key: const ValueKey('calendar-entry-colour'),
+                contentPadding: EdgeInsets.zero,
+                leading: const _CalendarPaletteIcon(),
+                title: const AppText('colour'),
+                trailing: _CalendarSwatchFace(
+                  size: 26,
+                  colour: _colour == null
+                      ? _defaultCalendarEntryColour(Theme.of(context), _kind)
+                      : Color(_colour!),
+                ),
+                onTap: _chooseColour,
               ),
-              onTap: _chooseColour,
             ),
             if (_kind == CalendarEntryKind.task && widget.entry != null)
               ListTile(

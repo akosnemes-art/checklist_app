@@ -14,7 +14,7 @@ regression test for every approved visual or interaction change.
 ## Product identity and release policy
 
 - Product name: **CHECKLIST**.
-- Current source version: **0.6.0** (Dart version `0.6.0`). The Flutter build number may increase for
+- Current source version: **0.6.1** (Dart version `0.6.1`). The Flutter build number may increase for
   rebuilt APKs, but the public version must not change without explicit user
   approval.
 - Android application ID: `com.gather.checklist`.
@@ -81,7 +81,8 @@ These details have already been approved and must not change incidentally:
   the sidebar create buttons, use electric blue (`#379BFF`) with a faint
   glow by default.
 - Three-dot settings buttons are vertical. The calendar file menu uses the
-  same 44 dp frame and 21 dp icon size as its navigation and view buttons.
+  same 44 dp tap target and 21 dp icon size as its navigation and view buttons.
+  Blue milk uses two-thirds-width visual faces for Back and the file menu.
   Pixel draws icons as square pixels in workspaces, menus, and date pickers,
   and brightens menu glyphs while their popups are open. Cyberpunk icons use
   red and glow, using the wordmark checkmark's displacement on activation.
@@ -244,7 +245,9 @@ rely on the palette positions.
   originating workspace.
 - The calendar header displays the active period with space after Back.
   Its calendar button selects week, month, years, or today. The vertical
-  three-dot file menu and arrows share the view button’s frame and icon size. Month and week fit every day in the viewport. A
+  three-dot file menu and arrows use the same icon size as the view button.
+  Scribble Valley uses matching brown faces on its calendar controls. Pixel
+  uses green, glowing calendar icons. Month and week fit every day in the viewport. A
   horizontal drag moves the adjacent page under the finger, and the heading
   follows the page that occupies most of the viewport. Years are shown in
   groups of twelve. A year opens its month grid, and a month opens its days.
@@ -261,14 +264,17 @@ rely on the palette positions.
   labelled bars for overlapping multi-day entries. Each bar fills the dates
   it spans and can be tapped to edit it. The editor offers six theme colours
   and six reusable custom slots using hue, saturation, and value controls.
-  Assigned colours follow the entry in local storage and exports.
+  Assigned colours follow the entry in local storage and exports. The editor’s
+  palette icon displays a rotating rainbow, with a static rainbow under
+  reduced motion. Pixel and Cyberpunk add a glow to the icon.
 - A checklist's calendar date and its alarm date are independent. Calendar
   dates use priority-coloured dots and reminder dates use priority-coloured
   squares along the bottom of day and month tiles. Date-only entries survive
   local storage and backup import/export.
 - Tapping a day opens its agenda and checklist preview. On shared dates the
   picker switches between checklists. The tasks scroll above the actions.
-  `open it` selects the corresponding checklist and `new entry` opens the
+  `open it` selects the corresponding checklist. The `add task or event` and
+  `add new checklist` actions are subtly raised. The latter opens the
   existing checklist naming dialog for that date. Cancelling creates nothing.
 
 ## Notes mode
@@ -596,8 +602,8 @@ deletion must remain restricted to the app-owned support directory.
 
 ## Current verification baseline
 
-- Verified local Android APK: version 0.6.0 internal build `69`.
-- Current source baseline: 163 passing Flutter tests and clean static analysis.
+- Verified local Android APK: version 0.6.1 internal build `70`.
+- Current source baseline: 166 passing Flutter tests and clean static analysis.
   The iPhone target has passed source checks and still needs an Xcode build and
   physical-device verification. The two JVM typography tests and bounded image-input test passed for build 64. The APK includes camera-based cover
   capture, offline PaddleOCR, exact system-alarm checklist reminders,

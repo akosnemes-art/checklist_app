@@ -18,7 +18,7 @@ const _germanAndChinese = <String, (String, String)>{
     "新增日历视图并改进 Cyberpunk 主题。"
   ),
   "calendar": ("Kalender", "日历"),
-  "new entry": ("neuer Eintrag", "新建条目"),
+  "add new checklist": ("neue Checkliste hinzufügen", "添加新清单"),
   "open it": ("öffnen", "打开"),
   "Added a calendar for checklists and reminders.": (
     "Ich habe einen Kalender für Checklisten und Erinnerungen hinzugefügt.",

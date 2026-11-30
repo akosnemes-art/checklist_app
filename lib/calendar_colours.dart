@@ -293,3 +293,93 @@ class _CalendarSliderThumb extends SliderComponentShape {
     shape.paint(canvas, rect, textDirection: textDirection);
   }
 }
+
+class _CalendarPaletteIcon extends StatefulWidget {
+  const _CalendarPaletteIcon();
+
+  @override
+  State<_CalendarPaletteIcon> createState() => _CalendarPaletteIconState();
+}
+
+class _CalendarPaletteIconState extends State<_CalendarPaletteIcon>
+    with SingleTickerProviderStateMixin {
+  late final _sweep = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 4),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _sweep
+        ..stop()
+        ..value = 0;
+    } else if (!_sweep.isAnimating) {
+      _sweep.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sweep.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appearance = Theme.of(context).appearance;
+    final glow =
+        appearance == AppTheme.pixel || appearance == AppTheme.cyberpunk;
+    final rainbow = AnimatedBuilder(
+      key: const ValueKey('calendar-palette-rainbow'),
+      animation: _sweep,
+      child: const _AppIcon(Icons.palette_outlined,
+          size: 24, color: Colors.white, cyberpunkEffect: false),
+      builder: (context, child) {
+        final hue = 360 * _sweep.value;
+        final face = ShaderMask(
+          blendMode: BlendMode.srcIn,
+          shaderCallback: (bounds) => SweepGradient(
+            colors: const [
+              Color(0xFFFF4564),
+              Color(0xFFFFC038),
+              Color(0xFF8BE347),
+              Color(0xFF32D9DF),
+              Color(0xFF728CFF),
+              Color(0xFFE860F3),
+              Color(0xFFFF4564),
+            ],
+            transform: GradientRotation(2 * math.pi * _sweep.value),
+          ).createShader(bounds),
+          child: child,
+        );
+        if (!glow) return face;
+        final colour = HSVColor.fromAHSV(1, hue, .72, 1).toColor();
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            _AppIcon(
+              Icons.palette_outlined,
+              key: const ValueKey('calendar-palette-glow'),
+              size: 24,
+              color: colour,
+              cyberpunkEffect: false,
+              shadows: [
+                Shadow(color: colour.withValues(alpha: .72), blurRadius: 7)
+              ],
+            ),
+            face,
+          ],
+        );
+      },
+    );
+    return appearance == AppTheme.cyberpunk
+        ? _CyberpunkActivation(
+            active: _IconActivity.isActive(context),
+            wordmarkMotion: true,
+            builder: (colour, lit) => rainbow,
+          )
+        : rainbow;
+  }
+}

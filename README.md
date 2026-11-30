@@ -2,7 +2,7 @@
 
 I made CHECKLIST so I could keep a short to-do list and a longer note together. A task like “call the garage” can have a reminder on the list and a note underneath with the phone number and everything I need to ask. The lists, notes and photos live on your phone. You can use it offline, including reading text from a photo.
 
-**[Download CHECKLIST for Android](https://github.com/akosnemes-art/checklist_app/releases/download/v0.6.0/checklist-0.6.0-android.apk)** · [All releases](https://github.com/akosnemes-art/checklist_app/releases)
+**[Download CHECKLIST for Android](https://github.com/akosnemes-art/checklist_app/releases/download/v0.6.1/checklist-0.6.1-android.apk)** · [All releases](https://github.com/akosnemes-art/checklist_app/releases)
 
 ## Install and update
 
@@ -30,6 +30,10 @@ Tap **+** beside the category button to turn a picture into editable text. Andro
 In **Settings → themes**, choose Boi, Pencil, Blue milk, Copper, Black Metal, Pixel, Cyberpunk or Scribble Valley. Tap **customise** under your selection to change its colours. **Settings → language** has English, Hungarian, French, Czech, German and Simplified Chinese.
 
 To move to another phone, use **Settings → import / export** to save a JSON backup. It includes checklists, reminders, notes, categories and task-to-note links. Import asks before replacing the lists on the destination phone. Add cover photos again after the move.
+
+## What changed in 0.6.1
+
+The calendar controls have theme-specific finishes, the day preview has a clearer checklist action, and the event editor has a rainbow colour palette icon. This release also updates the Android launcher artwork. [Release notes](https://github.com/akosnemes-art/checklist_app/releases/tag/v0.6.1)
 
 ## What changed in 0.6.0
 

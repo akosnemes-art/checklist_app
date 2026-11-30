@@ -12,12 +12,14 @@ class _ThemedDayPicker extends StatefulWidget {
     required this.firstDate,
     required this.lastDate,
     required this.onChanged,
+    this.calendarIcons = false,
   });
 
   final DateTime date;
   final DateTime firstDate;
   final DateTime lastDate;
   final ValueChanged<DateTime> onChanged;
+  final bool calendarIcons;
 
   @override
   State<_ThemedDayPicker> createState() => _ThemedDayPickerState();
@@ -44,6 +46,9 @@ class _ThemedDayPickerState extends State<_ThemedDayPicker> {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final offset = DateUtils.firstDayOffset(_month.year, _month.month, labels);
     final last = DateUtils.getDaysInMonth(_month.year, _month.month);
+    Widget glyph(IconData icon, {bool active = false}) => widget.calendarIcons
+        ? _calendarIcon(theme, icon, size: 24, active: active)
+        : _AppIcon(icon, active: active);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -53,7 +58,7 @@ class _ThemedDayPickerState extends State<_ThemedDayPicker> {
               child: TextButton.icon(
                 key: const ValueKey('themed-picker-years'),
                 onPressed: () => setState(() => _years = !_years),
-                icon: _AppIcon(Icons.arrow_drop_down, active: _years),
+                icon: glyph(Icons.arrow_drop_down, active: _years),
                 label: Text(labels.formatMonthYear(_month),
                     maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
@@ -70,7 +75,7 @@ class _ThemedDayPickerState extends State<_ThemedDayPicker> {
                         _month, step < 0 ? widget.firstDate : widget.lastDate)
                     ? null
                     : () => _go(step),
-                icon: _AppIcon((step < 0) != rtl
+                icon: glyph((step < 0) != rtl
                     ? Icons.chevron_left
                     : Icons.chevron_right),
               ),
@@ -241,8 +246,9 @@ class _ThemedDateDialogState extends State<_ThemedDateDialog> {
           tooltip: _manual
               ? labels.calendarModeButtonLabel
               : labels.inputDateModeButtonLabel,
-          icon: _AppIcon(
-              _manual ? Icons.calendar_month_outlined : Icons.edit_outlined),
+          icon: _calendarIcon(Theme.of(context),
+              _manual ? Icons.calendar_month_outlined : Icons.edit_outlined,
+              size: 24),
           onPressed: () {
             _saveInput();
             setState(() => _manual = !_manual);
@@ -267,6 +273,7 @@ class _ThemedDateDialogState extends State<_ThemedDateDialog> {
                 firstDate: widget.first,
                 lastDate: widget.last,
                 onChanged: (day) => setState(() => _date = day),
+                calendarIcons: true,
               ),
       ),
       actions: [
