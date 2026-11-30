@@ -61,7 +61,7 @@ void main() {
       'Black Metal',
       'Pixel',
       'Cyberpunk',
-      'SV',
+      'Scribble Valley',
     ]) {
       expect(find.text(theme), findsOneWidget);
     }

@@ -1,5 +1,6 @@
 part of 'main.dart';
 
+const _scribbleValleyLabel = 'Scribble Valley';
 const _svWood = Color(0xFF764330);
 const _svInk = Color(0xFF422A22);
 const _svButtonFont = 'Press Start 2P';
@@ -43,9 +44,9 @@ ThemeData _buildSvTheme(ThemeData light, {required bool notes}) {
       surfaceContainer: _svPaper,
     ),
     textTheme: typography.copyWith(
-      titleLarge: typography.titleLarge?.copyWith(fontSize: 25),
-      bodyLarge: typography.bodyLarge?.copyWith(fontSize: 19),
-      bodyMedium: typography.bodyMedium?.copyWith(fontSize: 17),
+      titleLarge: typography.titleLarge?.copyWith(fontSize: 29),
+      bodyLarge: typography.bodyLarge?.copyWith(fontSize: 22),
+      bodyMedium: typography.bodyMedium?.copyWith(fontSize: 20),
       bodySmall: typography.bodySmall?.copyWith(fontSize: 14),
     ),
     filledButtonTheme: const FilledButtonThemeData(style: buttonStyle),

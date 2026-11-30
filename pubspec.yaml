@@ -1,7 +1,7 @@
 name: checklist_app
 description: A local-first checklist and notes app for Android and iPhone.
 publish_to: 'none'
-version: 0.5.9+64
+version: 0.6.0+69
 
 environment:
   sdk: '>=3.6.0 <4.0.0'
@@ -15,6 +15,7 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  intl: 0.20.2
   image: ^4.12.0
   path_provider: ^2.1.5
   sensors_plus: ^7.1.1

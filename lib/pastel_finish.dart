@@ -4,28 +4,34 @@ const _milkFont = 'Manrope';
 const _milkThemeLabel = 'Blue milk';
 const _pastelReadingFont = 'Nunito';
 const _defaultPastelCorner = 18.0;
-const _milkBackground = Color(0xFFE8FDF6);
-const _milkTaskHint = Color(0xFF899095);
-const _milkInk = Color(0xFF324256);
-const _pastelMutedInk = Color(0xFF536479);
-const _pastelPlum = Color(0xFF52378B);
-const _pastelLavender = Color(0xFFE4DBF7);
+const _milkBackground = Color(0xFFE7EEF8);
+const _milkSurface = Color(0xFFF0F4FC);
+const _milkSidebar = Color(0xFFEAF4FA);
+const _milkAqua = Color(0xFFE0F5FA);
+const _milkAmbient = Color(0xFFB5C5DB);
+const _milkScrim = Color(0x52506987);
+const _milkAccent = Color(0xFFA68BE8);
+const _milkTaskHint = Color(0xFF68788F);
+const _milkInk = Color(0xFF354461);
+const _pastelMutedInk = Color(0xFF586982);
+const _pastelPlum = Color(0xFF6544A5);
+const _pastelLavender = Color(0xFFCBB9F2);
 const _milkLine = Color(0xFFC4D0DC);
 const _milkFocusInk = Color(0xFF7655B0);
-const _milkShade = Color(0xFFA3B1BF);
+const _milkShade = Color(0xFF91A5BE);
 const _milkLight = Color(0xFFFFFFFF);
 const _milkAccentGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF9C72ED), Color(0xFFAF96F4)],
+  colors: [_pastelLavender, _milkAccent],
 );
 const _milkCardShadows = [
-  BoxShadow(color: Color(0x47A3B1BF), offset: Offset(7, 7), blurRadius: 15),
-  BoxShadow(color: Color(0xE6FFFFFF), offset: Offset(-7, -7), blurRadius: 15),
+  BoxShadow(color: Color(0x94B5C5DB), offset: Offset(3, 7), blurRadius: 14),
+  BoxShadow(color: Color(0xE6FFFFFF), offset: Offset(-3, -4), blurRadius: 10),
 ];
 const _milkSmallShadows = [
-  BoxShadow(color: Color(0x4DA3B1BF), offset: Offset(4, 4), blurRadius: 9),
-  BoxShadow(color: Color(0xE6FFFFFF), offset: Offset(-4, -4), blurRadius: 9),
+  BoxShadow(color: Color(0x85B5C5DB), offset: Offset(2, 4), blurRadius: 8),
+  BoxShadow(color: Color(0xE6FFFFFF), offset: Offset(-2, -3), blurRadius: 7),
 ];
 
 Color _pastelSecondaryInk(ThemeData theme) =>
@@ -63,6 +69,7 @@ Widget _pastelDrawerButton(ThemeData theme, IconButton button) {
   if (theme.appearance != AppTheme.pastel) return button;
   return _pastelPressable(
     theme,
+    round: true,
     KeyedSubtree(
       key: const ValueKey('pastel-drawer-button'),
       child: IconButtonTheme(
@@ -102,14 +109,12 @@ ThemeData _buildPastelFinish(ThemeData base, double radius) {
       _pastelButtonBevel(capsule ? BorderRadius.circular(100) : corners,
               filled: capsule)
           .merge(original);
-  final dayShape = _PastelSoftBorder(
-      borderRadius: BorderRadius.circular(radius * .72), recessed: true);
 
   return base.copyWith(
     colorScheme: base.colorScheme.copyWith(
       onPrimary: _pastelPlum,
       onSurfaceVariant: _pastelMutedInk,
-      surfaceContainer: _milkBackground,
+      surfaceContainer: _milkAqua,
     ),
     iconTheme: const IconThemeData(color: _pastelMutedInk, size: 20),
     textTheme: fonts.copyWith(
@@ -140,18 +145,18 @@ ThemeData _buildPastelFinish(ThemeData base, double radius) {
           ),
     ),
     dialogTheme: base.dialogTheme.copyWith(
-      backgroundColor: _milkBackground,
+      backgroundColor: _milkSurface,
       shape: _PastelSoftBorder(borderRadius: corners),
       elevation: 7,
-      shadowColor: const Color(0x59A3B1BF),
+      shadowColor: _milkAmbient,
       surfaceTintColor: Colors.transparent,
     ),
     popupMenuTheme: base.popupMenuTheme.copyWith(
-      color: _milkBackground,
+      color: _milkSurface,
       shape: _PastelSoftBorder(borderRadius: corners),
       menuPadding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
       elevation: 5,
-      shadowColor: const Color(0x47A3B1BF),
+      shadowColor: const Color(0x94B5C5DB),
       surfaceTintColor: Colors.transparent,
     ),
     chipTheme: base.chipTheme.copyWith(
@@ -160,33 +165,28 @@ ThemeData _buildPastelFinish(ThemeData base, double radius) {
       backgroundColor: _milkBackground,
     ),
     datePickerTheme: base.datePickerTheme.copyWith(
-      backgroundColor: _milkBackground,
+      backgroundColor: _milkAqua,
       shape: _PastelSoftBorder(borderRadius: corners),
-      dayShape: WidgetStateProperty.resolveWith((states) =>
-          states.contains(WidgetState.pressed) ||
-                  states.contains(WidgetState.selected)
-              ? dayShape
-              : shape),
+      dayShape: const WidgetStatePropertyAll(CircleBorder()),
       dayBackgroundColor: WidgetStateProperty.resolveWith((states) =>
           states.contains(WidgetState.selected) ? _pastelLavender : null),
-      dayForegroundColor: WidgetStateProperty.resolveWith((states) =>
-          states.contains(WidgetState.selected) ? _pastelPlum : null),
+      dayForegroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? _milkInk : null),
       dayOverlayColor: const WidgetStatePropertyAll(Color(0x198A65AD)),
       todayBorder: BorderSide.none,
       todayForegroundColor: const WidgetStatePropertyAll(_pastelPlum),
-    ),
-    timePickerTheme: base.timePickerTheme.copyWith(
-      shape: _PastelSoftBorder(borderRadius: corners),
-      hourMinuteShape: dayShape,
-      hourMinuteColor: _pastelLavender,
-      hourMinuteTextColor: _pastelPlum,
-      dialBackgroundColor: _milkBackground,
-      dialHandColor: const Color(0xFFC5AFE0),
-      dayPeriodShape: dayShape,
-      dayPeriodBorderSide: BorderSide.none,
+      yearBackgroundColor: WidgetStateProperty.resolveWith((states) =>
+          states.contains(WidgetState.selected) ? _pastelLavender : null),
+      yearForegroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? _milkInk : null),
     ),
     checkboxTheme: base.checkboxTheme.copyWith(side: BorderSide.none),
-    drawerTheme: base.drawerTheme.copyWith(shape: shape, endShape: shape),
+    drawerTheme: base.drawerTheme.copyWith(
+      shape: shape,
+      endShape: shape,
+      shadowColor: _milkAmbient,
+      surfaceTintColor: Colors.transparent,
+    ),
     snackBarTheme: base.snackBarTheme.copyWith(
       shape: _PastelSoftBorder(borderRadius: corners),
       backgroundColor: _milkBackground,
@@ -207,7 +207,7 @@ ButtonStyle _pastelButtonBevel(BorderRadius corners, {required bool filled}) =>
       backgroundColor: WidgetStateProperty.resolveWith((states) =>
           states.contains(WidgetState.disabled)
               ? const Color(0xFFE4EBF2)
-              : _milkBackground),
+              : _milkSurface),
       foregroundColor: WidgetStateProperty.resolveWith((states) =>
           states.contains(WidgetState.disabled)
               ? _pastelMutedInk.withValues(alpha: .58)
@@ -218,8 +218,7 @@ ButtonStyle _pastelButtonBevel(BorderRadius corners, {required bool filled}) =>
             ? null
             : states.contains(WidgetState.selected)
                 ? _pastelLavender
-                : Theme.of(context).custom(_ThemeColour.panel) ??
-                    _milkBackground,
+                : Theme.of(context).custom(_ThemeColour.panel) ?? _milkSurface,
         held: states.contains(WidgetState.pressed),
         hovered: states.contains(WidgetState.hovered),
         focused: states.contains(WidgetState.focused),
@@ -233,19 +232,21 @@ Widget _pastelLift(
   Widget child, {
   Color? colour,
   bool inset = false,
+  BorderRadius? radius,
 }) {
   if (theme.appearance != AppTheme.pastel) return child;
-  final radius = _pastelRadius(theme);
+  final corners = radius ?? _pastelRadius(theme);
   return DecoratedBox(
     key: const ValueKey('pastel-beveled-surface'),
     decoration: BoxDecoration(
-      borderRadius: radius,
-      color: colour ?? _milkBackground,
+      borderRadius: corners,
+      color: colour ?? _milkSurface,
+      gradient: inset ? null : _milkCurvature(colour ?? _milkSurface),
       boxShadow: inset ? null : _milkCardShadows,
     ),
     child: inset
         ? CustomPaint(
-            foregroundPainter: _PastelFacePainter(radius, 1, null),
+            foregroundPainter: _PastelFacePainter(corners, 1, null),
             child: child,
           )
         : child,
@@ -259,13 +260,15 @@ Widget _pastelPressable(
   bool round = false,
   bool held = false,
   bool flatAtRest = false,
+  BorderRadius? radius,
 }) {
   if (theme.appearance != AppTheme.pastel) return child;
   return _PastelPointerFace(
-    radius: round ? BorderRadius.circular(100) : _pastelRadius(theme),
+    radius:
+        radius ?? (round ? BorderRadius.circular(100) : _pastelRadius(theme)),
     colour: flatAtRest
         ? null
-        : colour ?? theme.custom(_ThemeColour.panel) ?? _milkBackground,
+        : colour ?? theme.custom(_ThemeColour.panel) ?? _milkSurface,
     held: held,
     flatAtRest: flatAtRest,
     child: child,
@@ -466,8 +469,8 @@ class _MilkSidebarDivider extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color(0x5551677B),
-                Color(0x1851677B),
+                Color(0x6091A5BE),
+                Color(0x3091A5BE),
                 Color(0x65F7FAFC),
               ],
               stops: [0, .52, 1],
@@ -478,9 +481,10 @@ class _MilkSidebarDivider extends StatelessWidget {
 }
 
 class _MilkJug extends CustomPainter {
-  const _MilkJug(this.colour);
+  const _MilkJug(this.colour, {this.glow = false});
 
   final Color colour;
+  final bool glow;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -510,13 +514,24 @@ class _MilkJug extends CustomPainter {
       ..quadraticBezierTo(17, 8, 17, 10.4)
       ..quadraticBezierTo(17, 12.6, 14.8, 13)
       ..lineTo(13, 13);
+    if (glow) {
+      ink
+        ..color = colour.withValues(alpha: .65)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5);
+      canvas.drawPath(jug, ink);
+      canvas.drawPath(handle, ink);
+      ink
+        ..color = colour
+        ..maskFilter = null;
+    }
     canvas.drawPath(jug, ink);
     canvas.drawPath(handle, ink);
     canvas.drawLine(const Offset(5, 6), const Offset(10.8, 6), ink);
   }
 
   @override
-  bool shouldRepaint(_MilkJug oldDelegate) => colour != oldDelegate.colour;
+  bool shouldRepaint(_MilkJug oldDelegate) =>
+      colour != oldDelegate.colour || glow != oldDelegate.glow;
 }
 
 Widget _pastelChecklistProgress(ThemeData theme, double value) {
@@ -531,9 +546,10 @@ Widget _pastelChecklistProgress(ThemeData theme, double value) {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            const CustomPaint(
-              key: ValueKey('pastel-progress-track'),
-              painter: _PastelFacePainter(radius, 1, _milkBackground),
+            CustomPaint(
+              key: const ValueKey('pastel-progress-track'),
+              painter: _PastelFacePainter(
+                  radius, 1, theme.custom(_ThemeColour.panel) ?? _milkAqua),
             ),
             if (value > 0)
               FractionallySizedBox(
@@ -554,6 +570,17 @@ Widget _pastelChecklistProgress(ThemeData theme, double value) {
     ),
   );
 }
+
+LinearGradient _milkCurvature(Color colour) => LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.lerp(colour, Colors.white, .58)!,
+        colour,
+        Color.lerp(colour, _milkAmbient, .13)!,
+      ],
+      stops: const [0, .52, 1],
+    );
 
 void _paintPastelRelief(
     Canvas canvas, Rect bounds, BorderRadius radius, double depth, Color? face,
@@ -577,7 +604,25 @@ void _paintPastelRelief(
     }
     canvas.restore();
   }
-  if (face != null) canvas.drawRRect(contour, Paint()..color = face);
+  if (face != null) {
+    final shaded = Color.lerp(face, _milkShade, .08 * depth.clamp(0, 1))!;
+    canvas.drawRRect(
+        contour, Paint()..shader = _milkCurvature(shaded).createShader(bounds));
+  }
+  if (raised && lift > 0) {
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .85
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withValues(alpha: .75 * lift.clamp(0, 1)),
+          Colors.white.withValues(alpha: .12 * lift.clamp(0, 1))
+        ],
+      ).createShader(bounds);
+    canvas.drawRRect(contour.deflate(.45), edge);
+  }
   if (depth <= 0) return;
 
   canvas.save();
@@ -623,6 +668,19 @@ class _PastelSoftBorder extends RoundedRectangleBorder {
   }) =>
       _PastelSoftBorder(
           borderRadius: borderRadius ?? this.borderRadius, recessed: recessed);
+
+  @override
+  void paintInterior(Canvas canvas, Rect rect, Paint paint,
+      {TextDirection? textDirection}) {
+    if (rect.isEmpty) return;
+    final contour = borderRadius.resolve(textDirection).toRRect(rect);
+    canvas.drawRRect(
+        contour,
+        paint.shader != null || paint.color.a == 0
+            ? paint
+            : (Paint()
+              ..shader = _milkCurvature(paint.color).createShader(rect)));
+  }
 
   @override
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {

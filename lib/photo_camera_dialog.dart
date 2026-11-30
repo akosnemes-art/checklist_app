@@ -427,7 +427,7 @@ class _PhotoCameraDialogState extends State<_PhotoCameraDialog>
                     _selectedCamera = alternate;
                     _openSelectedCamera();
                   },
-            icon: const Icon(Icons.cameraswitch_outlined),
+            icon: const _AppIcon(Icons.cameraswitch_outlined),
           ),
         FilledButton.icon(
           key: ValueKey(
@@ -441,7 +441,8 @@ class _PhotoCameraDialogState extends State<_PhotoCameraDialog>
                   dimension: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.camera_alt_outlined),
+              : const _AppIcon(Icons.camera_alt_outlined),
+          style: _cyberpunkCutAction(context),
           label: const AppText('take photo'),
         ),
       ],

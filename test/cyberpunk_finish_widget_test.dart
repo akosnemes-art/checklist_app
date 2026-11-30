@@ -10,17 +10,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 Finder _key(String name) => find.byKey(ValueKey(name));
 
-Future<void> _openApp(WidgetTester tester, String theme) async {
+Future<void> _openApp(WidgetTester tester, String theme,
+    {bool notes = false}) async {
   SharedPreferences.setMockInitialValues({
     'checklist.welcome.v1': true,
     'checklist.lastSeenVersion.v1': checklistRelease,
     'checklist.theme.v1': theme,
+    if (notes) ...{
+      'checklist.notes.v1':
+          '[{"id":"note","name":"Test note","createdAt":"2026-11-25T11:00:00","content":""}]',
+      'checklist.noteCategories.v1':
+          '[{"id":"tools","name":"Workshop","colorValue":4293922083}]',
+    },
   });
   tester.view.physicalSize = const Size(400, 780);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  await tester.pumpWidget(const ChecklistApp());
+  await tester.pumpWidget(const RepaintBoundary(
+    key: ValueKey('app-pixels'),
+    child: ChecklistApp(),
+  ));
   await tester.pumpAndSettle();
   await tester.tap(find.byTooltip('open menu'));
   await tester.pumpAndSettle();
@@ -122,6 +132,11 @@ void main() {
       matching: _key('cyberpunk-background-grain'),
     );
     final initial = await _pixels(tester, grain);
+    final sidebarGrain = find.descendant(
+      of: find.byType(Drawer),
+      matching: _key('cyberpunk-background-grain'),
+    );
+    final sidebarInitial = await _pixels(tester, sidebarGrain);
     double difference(ByteData other) {
       var total = 0;
       for (var i = 3; i < initial.lengthInBytes; i += 4) {
@@ -136,6 +151,8 @@ void main() {
     final later = difference(await _pixels(tester, grain));
     expect(near, inExclusiveRange(0, 4));
     expect(later, inExclusiveRange(0, 4));
+    expect((await _pixels(tester, sidebarGrain)).buffer.asUint8List(),
+        orderedEquals(sidebarInitial.buffer.asUint8List()));
     expect((await _pixels(tester, surface)).buffer.asUint8List(),
         orderedEquals(first.buffer.asUint8List()));
 
@@ -160,6 +177,108 @@ void main() {
     expect((await _pixels(tester, grain)).buffer.asUint8List(),
         orderedEquals(still.buffer.asUint8List()));
   });
+
+  testWidgets(
+      'Cyberpunk Notes icons glitch and settle to red with the focused glow',
+      (tester) async {
+    await _openApp(tester, 'cyberpunk', notes: true);
+    await tester.tap(find.bySemanticsLabel('NOTES'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(380, 320));
+    await tester.pumpAndSettle();
+    final field = _key('note-content-field');
+    final dynamic initial = tester
+        .widget<CustomPaint>(_key('cyberpunk-note-focus'))
+        .foregroundPainter;
+    expect(initial.strength, 0);
+    await tester.tap(field);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 220);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    dynamic painter() => tester
+        .widget<CustomPaint>(_key('cyberpunk-note-focus'))
+        .foregroundPainter;
+    expect(painter().strength, inExclusiveRange(0, 1));
+    await tester.pumpAndSettle();
+    expect(painter().strength, 1);
+    expect(painter().focusColour, const Color(0xFFF3ED23));
+    final grain = find.descendant(
+      of: _key('cyberpunk-note-focus'),
+      matching: _key('cyberpunk-panel-grain'),
+    );
+    final first = await _pixels(tester, grain);
+    await tester.pump(const Duration(milliseconds: 120));
+    expect((await _pixels(tester, grain)).buffer.asUint8List(),
+        isNot(orderedEquals(first.buffer.asUint8List())));
+
+    for (final format in ['bold', 'italic', 'underline']) {
+      final button = _key('note-format-$format');
+      final glyph =
+          find.descendant(of: button, matching: _key('cyberpunk-icon-glitch'));
+      Color? ink() => tester
+          .widget<RichText>(
+              find.descendant(of: glyph, matching: find.byType(RichText)).last)
+          .text
+          .style
+          ?.color;
+      expect(ink(), const Color(0xFFFF2349));
+      await tester.tap(button);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(ink(), isNot(const Color(0xFFFF2349)));
+      expect(ink(), isNot(const Color(0xFFF3ED23)));
+      await tester.pumpAndSettle();
+      expect(ink(), const Color(0xFFFF2349));
+      expect(tester.widget<IconButton>(button).isSelected, isTrue);
+    }
+    final node = tester.widget<TextField>(field).focusNode!;
+    expect(node.hasFocus, isTrue);
+    node.unfocus();
+    await tester.pumpAndSettle();
+    expect(painter().strength, 0);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets(
+      'Cyberpunk category HUD keeps Remove centred and New on the right',
+      (tester) async {
+    await _openApp(tester, 'cyberpunk', notes: true);
+    await tester.tap(find.bySemanticsLabel('NOTES'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(380, 320));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('note-category-header-button'));
+    await tester.pumpAndSettle();
+    final popup = _key('category-picker-dialog');
+    final shape = tester.widget<AlertDialog>(popup).shape! as OutlinedBorder;
+    expect(shape.side.color, const Color(0xFFF3ED23));
+    final frame = tester.getRect(popup);
+    final app = _key('app-pixels');
+    final width = tester.getSize(app).width.round();
+    final before = await _pixels(tester, app);
+    await tester.pump(const Duration(milliseconds: 120));
+    final after = await _pixels(tester, app);
+    final center = frame.center;
+    final start = (center.dy.round() * width + center.dx.round()) * 4;
+    const sampleSize = 32 * 4;
+    expect(
+      after.buffer.asUint8List(start, sampleSize),
+      isNot(orderedEquals(before.buffer.asUint8List(start, sampleSize))),
+    );
+    final cancel = _key('category-cancel-button');
+    final remove = _key('category-remove-button');
+    final add = _key('category-new-button');
+    expect(tester.getCenter(cancel).dx, lessThan(tester.getCenter(remove).dx));
+    expect(tester.getCenter(remove).dx, lessThan(tester.getCenter(add).dx));
+    final newShape = tester.widget<FilledButton>(add).style!.shape!.resolve({});
+    expect(newShape, isA<BeveledRectangleBorder>());
+    expect(
+        tester.widget<FilledButton>(remove).style!.shape?.resolve({}), isNull);
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(find.text('Workshop'), findsOneWidget);
+    expect(find.text('REMOVE CATEGORY'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('Cyberpunk task field glows blue while focused', (tester) async {
     await _openApp(tester, 'cyberpunk');

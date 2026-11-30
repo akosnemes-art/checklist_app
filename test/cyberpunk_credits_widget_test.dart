@@ -331,18 +331,25 @@ void main() {
         findsOneWidget);
     expect(find.textContaining('Steve Matteson'), findsOneWidget);
     expect(find.text('Manrope font design for Blue milk'), findsOneWidget);
-    expect(find.text('Nunito font design for Blue milk / SV'), findsOneWidget);
+    expect(find.text('Nunito font design for Blue milk / Scribble Valley'),
+        findsOneWidget);
     expect(find.text('Mikhail Sharanda, Mirko Velimirovic'), findsOneWidget);
     expect(find.text('Pixelify Sans font design for Pixel'), findsOneWidget);
     expect(find.text('Stefie Justprince'), findsOneWidget);
-    expect(find.text('Press Start 2P font design for SV'), findsOneWidget);
+    expect(find.text('Press Start 2P font design for Scribble Valley'),
+        findsOneWidget);
     expect(find.text('CodeMan38'), findsOneWidget);
-    expect(find.text('VT323 font design for SV'), findsOneWidget);
+    expect(find.text('VT323 font design for Scribble Valley'), findsOneWidget);
     expect(find.text('Peter Hull'), findsOneWidget);
     expect(find.text('Rajdhani font design for Cyberpunk'), findsOneWidget);
     expect(find.textContaining('Shiva Nalleperumal'), findsOneWidget);
     expect(find.textContaining('Indian Type Foundry'), findsOneWidget);
 
+    final github = _key('credits-github');
+    final email = _key('credits-email');
+    expect(tester.getTopLeft(github).dy, lessThan(tester.getTopLeft(email).dy));
+    await tester.ensureVisible(github);
+    await _tap(tester, github);
     final font = _key('credits-font-Rajdhani');
     expect(
         find.descendant(
@@ -350,7 +357,10 @@ void main() {
         findsOneWidget);
     await tester.ensureVisible(font);
     await _tap(tester, font);
-    expect(opened, ['https://fonts.google.com/specimen/Rajdhani']);
+    expect(opened, [
+      'https://github.com/akosnemes-art/checklist_app',
+      'https://fonts.google.com/specimen/Rajdhani'
+    ]);
     await _tap(tester, find.widgetWithText(TextButton, 'close'));
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));

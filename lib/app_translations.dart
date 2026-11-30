@@ -1,6 +1,29 @@
 part of 'app_localizations.dart';
 
 const _frenchAndCzech = <String, (String, String)>{
+  "Redesigned Blue milk and engraved its reminder clock.": (
+    "Le thème Blue milk a été repensé et les chiffres de son horloge sont gravés.",
+    "Motiv Blue milk má nový vzhled a vyryté číslice hodin připomínek."
+  ),
+  "calendar view": ("vue du calendrier", "zobrazení kalendáře"),
+  "week": ("semaine", "týden"),
+  "month": ("mois", "měsíc"),
+  "years": ("années", "roky"),
+  "previous week": ("semaine précédente", "předchozí týden"),
+  "next week": ("semaine suivante", "další týden"),
+  "previous year": ("année précédente", "předchozí rok"),
+  "next year": ("année suivante", "další rok"),
+  "Added calendar views and refined the Cyberpunk theme.": (
+    "Ajout de vues du calendrier et amélioration du thème Cyberpunk.",
+    "Přidána zobrazení kalendáře a vylepšen motiv Cyberpunk."
+  ),
+  "calendar": ("calendrier", "kalendář"),
+  "new entry": ("nouvelle entrée", "nový záznam"),
+  "open it": ("ouvrir", "otevřít"),
+  "Added a calendar for checklists and reminders.": (
+    "J’ai ajouté un calendrier pour les listes et les rappels.",
+    "Přidal jsem kalendář pro seznamy a připomínky."
+  ),
   "Fixed asterisks in Notes and updated the app icon.": (
     "J’ai corrigé les astérisques dans les notes et mis à jour l’icône.",
     "Opravil jsem hvězdičky v poznámkách a aktualizoval ikonu aplikace."

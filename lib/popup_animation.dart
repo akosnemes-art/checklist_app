@@ -10,12 +10,21 @@ Widget _animatedTimePicker(
 }) {
   final animation = ModalRoute.of(context)!.animation!;
   final base = Theme.of(context);
+  if (base.appearance == AppTheme.pastel) {
+    return _MilkTimePicker(initialTime: initialTime, helpText: helpText);
+  }
   final cyberpunk = base.appearance == AppTheme.cyberpunk;
+  final grain = _CyberpunkFrameScope.of(context);
   final surface = base.dialogTheme.backgroundColor ?? base.colorScheme.surface;
   final frame = base.dialogTheme.shape! as RoundedRectangleBorder;
   return AnimatedBuilder(
-    animation: animation,
-    child: TimePickerDialog(initialTime: initialTime, helpText: helpText),
+    animation: cyberpunk ? Listenable.merge([animation, grain]) : animation,
+    child: TimePickerDialog(
+      initialTime: initialTime,
+      helpText: helpText,
+      switchToInputEntryModeIcon: const _AppIcon(Icons.keyboard_outlined),
+      switchToTimerEntryModeIcon: const _AppIcon(Icons.access_time),
+    ),
     builder: (context, child) => Theme(
       data: base.copyWith(
         dialogTheme: cyberpunk
@@ -30,10 +39,9 @@ Widget _animatedTimePicker(
                   progress: animation.value,
                   surface: surface,
                   reminder: true,
+                  grainFrame: grain.value,
                 )
-              : (base.appearance == AppTheme.pastel ||
-                          base.appearance == AppTheme.sv) &&
-                      animation.isCompleted
+              : base.appearance == AppTheme.sv && animation.isCompleted
                   ? frame
                   : _DrawnPopupFrame(
                       frame.side,
@@ -105,8 +113,12 @@ Widget _popupAlert(
                       animation.value,
                       borderRadius: frame.borderRadius,
                     ),
-      title: fade(title),
-      content: fade(content),
+      title: fade(cyberpunk && title != null
+          ? _CyberpunkMaterialGrain(child: title)
+          : title),
+      content: fade(cyberpunk && title == null && content != null
+          ? _CyberpunkMaterialGrain(child: content)
+          : content),
       // Keep each action's normal layout and overflow behaviour.
       actions: actions?.map((child) => fade(child)!).toList(),
       actionsPadding: actionsPadding ??

@@ -2,6 +2,7 @@ part of 'main.dart';
 
 const _designerName = 'Ákos Nemes';
 const _designerEmail = 'akosnemes@proton.me';
+const _projectGitHub = 'https://github.com/akosnemes-art/checklist_app';
 
 class _CreditsDialog extends StatefulWidget {
   const _CreditsDialog({required this.onOpenLink});
@@ -130,24 +131,33 @@ class _CreditsDialogState extends State<_CreditsDialog> {
                 _credit(
                   'design',
                   _designerName,
-                  link: _link(
-                    const ValueKey('credits-email'),
-                    _designerEmail,
-                    Uri(scheme: 'mailto', path: _designerEmail),
-                  ),
+                  link: Column(children: [
+                    _link(
+                      const ValueKey('credits-github'),
+                      'GitHub',
+                      Uri.parse(_projectGitHub),
+                    ),
+                    _link(
+                      const ValueKey('credits-email'),
+                      _designerEmail,
+                      Uri(scheme: 'mailto', path: _designerEmail),
+                    ),
+                  ]),
                 ),
                 _credit('development', 'Codex AI'),
                 _fontCredit('Boi / Pencil', 'Roboto', 'Christian Robertson'),
                 _fontCredit(_milkThemeLabel, _milkFont,
                     'Mikhail Sharanda, Mirko Velimirovic'),
-                _fontCredit('$_milkThemeLabel / SV', _pastelReadingFont,
+                _fontCredit(
+                    '$_milkThemeLabel / $_scribbleValleyLabel',
+                    _pastelReadingFont,
                     'Vernon Adams, Cyreal, Jacques Le Bailly'),
                 if (Theme.of(context).platform == TargetPlatform.android)
                   _fontCredit('Copper / Black Metal', 'Noto Serif',
                       'The Noto Project Authors, based on Droid Serif by Steve Matteson'),
                 _fontCredit('Pixel', _pixelFont, 'Stefie Justprince'),
-                _fontCredit('SV', _svButtonFont, 'CodeMan38'),
-                _fontCredit('SV', _svTextFont, 'Peter Hull'),
+                _fontCredit(_scribbleValleyLabel, _svButtonFont, 'CodeMan38'),
+                _fontCredit(_scribbleValleyLabel, _svTextFont, 'Peter Hull'),
                 _fontCredit('Cyberpunk', _cyberpunkFont,
                     'Shiva Nalleperumal, Satya Rajpurohit, Jyotish Sonowal · Indian Type Foundry'),
               ],

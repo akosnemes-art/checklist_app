@@ -12,7 +12,8 @@ void main() {
       multiLine: true,
     ).firstMatch(pubspec);
     expect(release, isNotNull);
-    expect(checklistVersion, release!.group(1));
+    expect(checklistVersion,
+        release!.group(1)!.replaceFirst(RegExp(r'-beta$'), 'b'));
     expect(checklistBuildNumber, release.group(2));
   });
 
@@ -119,9 +120,9 @@ void main() {
 
     expect(mainSource, contains('Icons.sticky_note_2_rounded'));
     expect(mainSource, contains('const _linkedNoteCueDuration'));
-    expect(mainSource, contains('Color(0xFFE31F26)'));
-    expect(mainSource, contains('Color(0xFF00978D)'));
-    expect(mainSource, contains('Color(0xFFB5B1D8)'));
+    expect(mainSource, contains('Color(0xFFD93646)'));
+    expect(mainSource, contains('Color(0xFF169FA7)'));
+    expect(mainSource, contains('Color(0xFFB4A9D9)'));
   });
 
   test('0.4.8 layout, Pencil priority, and note-format contracts remain', () {

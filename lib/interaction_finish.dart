@@ -9,7 +9,9 @@ class _SettingsMenu<T> extends StatefulWidget {
     required this.onSelected,
     this.iconSize = 18,
     this.colour,
+    this.tint,
     this.pastelRecessed = false,
+    this.showPastelFace = true,
   });
 
   final Key iconKey;
@@ -17,7 +19,9 @@ class _SettingsMenu<T> extends StatefulWidget {
   final double dimension;
   final double iconSize;
   final Color? colour;
+  final Color? tint;
   final bool pastelRecessed;
+  final bool showPastelFace;
   final PopupMenuItemBuilder<T> itemBuilder;
   final ValueChanged<T> onSelected;
 
@@ -35,24 +39,29 @@ class _SettingsMenuState<T> extends State<_SettingsMenu<T>> {
     final icon = switch (appearance) {
       AppTheme.pixel => CustomPaint(
           key: const ValueKey('pixel-settings-dots'),
-          size: const Size(18, 18),
-          painter: _PixelDots(theme.colorScheme.primary, _open),
+          size: Size.square(widget.iconSize),
+          painter: _PixelDots(widget.tint ?? theme.colorScheme.primary, _open),
         ),
       AppTheme.cyberpunk => _CyberpunkActivation(
           active: _open,
-          builder: (colour, lit) => Icon(
+          wordmarkMotion: true,
+          builder: (colour, lit) => _AppIcon(
             Icons.more_vert_rounded,
             size: widget.iconSize,
             color: colour,
-            shadows: lit
-                ? [Shadow(color: colour.withValues(alpha: 0.82), blurRadius: 8)]
-                : null,
+            cyberpunkEffect: false,
+            shadows: [
+              Shadow(
+                  color: colour.withValues(alpha: lit ? .82 : .48),
+                  blurRadius: lit ? 8 : 5)
+            ],
           ),
         ),
-      AppTheme.pastel => Icon(Icons.more_vert_rounded,
-          size: widget.iconSize, color: _pastelSecondaryInk(theme)),
-      _ => Icon(Icons.more_vert_rounded,
-          size: widget.iconSize, color: widget.colour),
+      AppTheme.pastel => _AppIcon(Icons.more_vert_rounded,
+          size: widget.iconSize,
+          color: widget.tint ?? _pastelSecondaryInk(theme)),
+      _ => _AppIcon(Icons.more_vert_rounded,
+          size: widget.iconSize, color: widget.tint ?? widget.colour),
     };
 
     return PopupMenuButton<T>(
@@ -65,15 +74,15 @@ class _SettingsMenuState<T> extends State<_SettingsMenu<T>> {
         setState(() => _open = false);
         widget.onSelected(value);
       },
-      itemBuilder: widget.itemBuilder,
+      itemBuilder: _cyberpunkMenuBuilder(widget.itemBuilder),
       child: SizedBox.square(
         key: widget.iconKey,
         dimension: widget.dimension,
         child: Center(
-          child: appearance == AppTheme.pastel
+          child: appearance == AppTheme.pastel && widget.showPastelFace
               ? _PastelPressFace(
                   radius: BorderRadius.circular(100),
-                  colour: theme.custom(_ThemeColour.panel) ?? _milkBackground,
+                  colour: theme.custom(_ThemeColour.panel) ?? _milkSurface,
                   pressed: false,
                   restingDepth: widget.pastelRecessed ? .78 : 0,
                   child: Padding(
@@ -101,7 +110,12 @@ class _PixelDots extends CustomPainter {
       ..color = colour.withValues(alpha: active ? .55 : .24)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
     for (var i = 0; i < 3; i++) {
-      final dot = Rect.fromLTWH(size.width / 2 - 1.5, 2 + i * 5, 3, 3);
+      final pixel = size.shortestSide / 18;
+      final dot = Rect.fromCenter(
+        center: Offset(size.width / 2, (3.5 + i * 5) * pixel),
+        width: 3 * pixel,
+        height: 3 * pixel,
+      );
       canvas.drawRect(dot, shadow);
       canvas.drawRect(dot, paint);
     }
@@ -121,18 +135,11 @@ Widget _settingsGlyph(
   bool? settingsOpen,
 }) {
   final theme = Theme.of(context);
-  if (theme.appearance == AppTheme.cyberpunk && settingsOpen != null) {
-    return Icon(
-      icon,
-      size: size,
-      color: _cyberpunkRed,
-      shadows: settingsOpen
-          ? [Shadow(color: _cyberpunkRed.withValues(alpha: .65), blurRadius: 7)]
-          : null,
-    );
+  if (theme.appearance == AppTheme.cyberpunk) {
+    return _AppIcon(icon, size: size, color: _cyberpunkRed, active: active);
   }
   if (theme.appearance != AppTheme.pixel) {
-    return Icon(icon, size: size, color: colour);
+    return _AppIcon(icon, size: size, color: colour);
   }
   final accent = theme.colorScheme.primary;
   final pixels = switch (icon) {
@@ -150,9 +157,12 @@ Widget _settingsGlyph(
     _ => null,
   };
   if (pixels == null) {
-    return Icon(icon, size: size, color: accent, shadows: [
-      Shadow(color: accent.withValues(alpha: .3), blurRadius: 5),
-    ]);
+    return _IconActivity(
+      active: active,
+      child: _AppIcon(icon, size: size, color: accent, shadows: [
+        Shadow(color: accent.withValues(alpha: .3), blurRadius: 5),
+      ]),
+    );
   }
   return CustomPaint(
     key: ValueKey('pixel-settings-glyph-${icon.codePoint}'),
@@ -169,7 +179,7 @@ Widget _noteGlyph(
 }) {
   final appearance = Theme.of(context).appearance;
   if (appearance != AppTheme.pixel && appearance != AppTheme.sv) {
-    return Icon(icon, color: colour);
+    return _AppIcon(icon, color: colour);
   }
   final pixels = switch (icon) {
     Icons.format_bold_rounded => const [60, 34, 34, 60, 34, 34, 60],
@@ -179,7 +189,7 @@ Widget _noteGlyph(
     Icons.add_rounded => const [0, 8, 8, 62, 8, 8, 0],
     _ => null,
   };
-  if (pixels == null) return Icon(icon, color: colour);
+  if (pixels == null) return _AppIcon(icon, color: colour);
   final prefix = appearance == AppTheme.sv ? 'sv' : 'pixel';
   return CustomPaint(
     key: ValueKey('$prefix-note-glyph-${icon.codePoint}'),
@@ -189,7 +199,7 @@ Widget _noteGlyph(
       colour ??
           IconTheme.of(context).color ??
           Theme.of(context).colorScheme.primary,
-      active,
+      active || _IconActivity.isActive(context),
       glow: appearance == AppTheme.pixel,
     ),
   );
@@ -268,10 +278,13 @@ class _TaskCheckbox extends StatelessWidget {
                           ? fill
                           : Colors.transparent,
                     ),
-          checkColor:
-              appearance == AppTheme.cyberpunk || appearance == AppTheme.pastel
-                  ? Colors.transparent
-                  : null,
+          checkColor: switch (appearance) {
+            AppTheme.cyberpunk ||
+            AppTheme.pastel ||
+            AppTheme.pixel =>
+              Colors.transparent,
+            _ => null,
+          },
           materialTapTargetSize: MaterialTapTargetSize.padded,
           visualDensity: VisualDensity.standard,
         );
@@ -306,10 +319,24 @@ class _TaskCheckbox extends StatelessWidget {
       );
     }
     if (appearance == AppTheme.pixel) {
+      final colour = theme.colorScheme.primary;
       return _CheckboxGlow(
-        colour: theme.colorScheme.primary,
+        colour: colour,
         enabled: checked,
-        child: box(),
+        child: Stack(
+          alignment: Alignment.center,
+          fit: StackFit.expand,
+          children: [
+            box(fill: colour),
+            if (checked)
+              IgnorePointer(
+                child: Center(
+                  child: _AppIcon(Icons.check_rounded,
+                      size: 15, color: _contrastingInk(colour)),
+                ),
+              ),
+          ],
+        ),
       );
     }
     if (appearance == AppTheme.pastel) {
@@ -334,8 +361,7 @@ class _MilkTaskMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const radius = BorderRadius.all(Radius.circular(7));
-    final face =
-        Theme.of(context).custom(_ThemeColour.panel) ?? _milkBackground;
+    final face = Theme.of(context).custom(_ThemeColour.panel) ?? _milkSurface;
     return SizedBox.square(
       key: const ValueKey('milk-task-mark'),
       dimension: 24,
@@ -350,8 +376,8 @@ class _MilkTaskMark extends StatelessWidget {
           child: const DecoratedBox(
             decoration: BoxDecoration(
                 gradient: _milkAccentGradient, borderRadius: radius),
-            child:
-                Icon(Icons.check_rounded, size: 19, color: Color(0xFF35235A)),
+            child: _AppIcon(Icons.check_rounded,
+                size: 19, color: Color(0xFF35235A)),
           ),
         ),
       ),
@@ -427,9 +453,14 @@ class _CheckboxGlow extends StatelessWidget {
 }
 
 class _CyberpunkActivation extends StatefulWidget {
-  const _CyberpunkActivation({required this.active, required this.builder});
+  const _CyberpunkActivation({
+    required this.active,
+    required this.builder,
+    this.wordmarkMotion = false,
+  });
 
   final bool active;
+  final bool wordmarkMotion;
   final Widget Function(Color colour, bool lit) builder;
 
   @override
@@ -440,7 +471,7 @@ class _CyberpunkActivationState extends State<_CyberpunkActivation>
     with SingleTickerProviderStateMixin {
   late final _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 480),
+    duration: Duration(milliseconds: widget.wordmarkMotion ? 520 : 480),
     value: 1,
   );
 
@@ -448,7 +479,7 @@ class _CyberpunkActivationState extends State<_CyberpunkActivation>
   void didUpdateWidget(covariant _CyberpunkActivation oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!widget.active) {
-      _pulse.value = 1;
+      if (!widget.wordmarkMotion) _pulse.value = 1;
     } else if (!oldWidget.active && !MediaQuery.disableAnimationsOf(context)) {
       _pulse.forward(from: 0);
     }
@@ -464,13 +495,22 @@ class _CyberpunkActivationState extends State<_CyberpunkActivation>
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: _pulse,
         builder: (context, _) {
-          final flashing = widget.active &&
+          final flashing = (widget.active || widget.wordmarkMotion) &&
               _pulse.isAnimating &&
               !MediaQuery.disableAnimationsOf(context);
           final flash = flashing ? math.sin(math.pi * _pulse.value) : 0.0;
           final colour = Color.lerp(_cyberpunkRed, _brandYellow, flash)!;
           final glyph = widget.builder(colour, widget.active);
           final frame = (_pulse.value * 15).floor();
+          if (widget.wordmarkMotion) {
+            return CustomPaint(
+              key: const ValueKey('cyberpunk-icon-glitch'),
+              child: flashing
+                  ? _markGlitchFrame(glyph, _pulse.value,
+                      strong: true, animating: true)
+                  : glyph,
+            );
+          }
           return CustomPaint(
             key: const ValueKey('cyberpunk-control-glitch'),
             foregroundPainter: _CyberpunkSlices(flashing ? frame % 9 : null),

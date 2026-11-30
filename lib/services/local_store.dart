@@ -8,6 +8,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_version.dart';
+import '../models/calendar_backup.dart';
+import '../models/calendar_entry.dart';
 import '../models/checklist_project.dart';
 import '../models/note.dart';
 
@@ -18,6 +20,7 @@ class ChecklistBackup {
     required this.noteCategories,
     required this.selectedProjectId,
     required this.selectedNoteId,
+    this.calendarEntries = const [],
   });
 
   final List<ChecklistProject> projects;
@@ -25,6 +28,7 @@ class ChecklistBackup {
   final List<NoteCategory> noteCategories;
   final String? selectedProjectId;
   final String? selectedNoteId;
+  final List<CalendarEntry> calendarEntries;
 
   Map<String, Object?> toJson() => {
         'format': 'checklist-backup',
@@ -34,6 +38,8 @@ class ChecklistBackup {
         'noteCategories': noteCategories.map((c) => c.toJson()).toList(),
         'selectedProjectId': selectedProjectId,
         'selectedNoteId': selectedNoteId,
+        'calendarEntries':
+            calendarEntries.map((entry) => entry.toJson()).toList(),
       };
 }
 
@@ -53,6 +59,74 @@ class LocalStore {
   static const _selectedNoteKey = 'checklist.selectedNote.v1';
   static const _welcomeShownKey = 'checklist.welcome.v1';
   static const _lastSeenVersionKey = 'checklist.lastSeenVersion.v1';
+
+  static const _calendarViewKey = 'checklist.calendarView.v1';
+  static const _calendarPositionKey = 'checklist.calendarPosition.v1';
+  static const _calendarEntriesKey = 'checklist.calendarEntries.v1';
+  static const _calendarPaletteKey = 'checklist.calendarPalette.v1';
+
+  Future<List<int?>> loadCalendarPalette() async {
+    final preferences = await SharedPreferences.getInstance();
+    final values = preferences.getStringList(_calendarPaletteKey) ?? const [];
+    return List.generate(6, (index) {
+      final value = index < values.length ? int.tryParse(values[index]) : null;
+      return isCalendarColour(value) ? value : null;
+    });
+  }
+
+  Future<void> saveCalendarPalette(List<int?> palette) async {
+    final preferences = await SharedPreferences.getInstance();
+    final values = palette.map((colour) => colour?.toString() ?? '').toList();
+    if (!await preferences.setStringList(_calendarPaletteKey, values)) {
+      throw StateError('Could not save calendar colours.');
+    }
+  }
+
+  Future<List<CalendarEntry>> loadCalendarEntries() async {
+    final preferences = await SharedPreferences.getInstance();
+    final data = preferences.getString(_calendarEntriesKey);
+    return data == null ? [] : decodeCalendarEntries(jsonDecode(data));
+  }
+
+  Future<void> saveCalendarEntries(List<CalendarEntry> entries) async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!await preferences.setString(_calendarEntriesKey,
+        jsonEncode(entries.map((entry) => entry.toJson()).toList()))) {
+      throw StateError('Could not save calendar entries.');
+    }
+  }
+
+  Future<({DateTime? date, bool showsMonths})> loadCalendarPosition() async {
+    final preferences = await SharedPreferences.getInstance();
+    final value = preferences.get(_calendarPositionKey);
+    final parts = value is String ? value.split('/') : const <String>[];
+    return (
+      date: parts.isEmpty ? null : parseCalendarDate(parts.first),
+      showsMonths: parts.length == 2 && parts.last == 'months',
+    );
+  }
+
+  Future<void> saveCalendarPosition(DateTime date, bool showsMonths) async {
+    final preferences = await SharedPreferences.getInstance();
+    final value =
+        '${calendarDateText(date)}/${showsMonths ? 'months' : 'grid'}';
+    if (!await preferences.setString(_calendarPositionKey, value)) {
+      throw StateError('Could not save the calendar date.');
+    }
+  }
+
+  Future<String?> loadCalendarView() async {
+    final preferences = await SharedPreferences.getInstance();
+    final value = preferences.get(_calendarViewKey);
+    return value is String ? value : null;
+  }
+
+  Future<void> saveCalendarView(String view) async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!await preferences.setString(_calendarViewKey, view)) {
+      throw StateError('Could not save the calendar view.');
+    }
+  }
 
   Future<List<ChecklistProject>> loadProjects() async {
     final preferences = await SharedPreferences.getInstance();
@@ -188,6 +262,7 @@ class LocalStore {
       loadNoteCategories(),
       loadSelectedProjectId(),
       loadSelectedNoteId(),
+      loadCalendarEntries(),
     ]);
     final backup = ChecklistBackup(
       projects: results[0]! as List<ChecklistProject>,
@@ -195,6 +270,7 @@ class LocalStore {
       noteCategories: results[2]! as List<NoteCategory>,
       selectedProjectId: results[3] as String?,
       selectedNoteId: results[4] as String?,
+      calendarEntries: results[5]! as List<CalendarEntry>,
     );
     final payload = {
       ...backup.toJson(),
@@ -265,6 +341,9 @@ class LocalStore {
       projects: projects,
       notes: notes,
       noteCategories: categories,
+      calendarEntries: decoded.containsKey('calendarEntries')
+          ? decodeCalendarEntries(decoded['calendarEntries'])
+          : const [],
       selectedProjectId: projects.any((item) => item.id == selectedProjectId)
           ? selectedProjectId
           : projects.first.id,
@@ -297,6 +376,7 @@ class LocalStore {
     await Future.wait([
       saveProjects(backup.projects),
       saveNotes(backup.notes),
+      saveCalendarEntries(backup.calendarEntries),
       saveNoteCategories(backup.noteCategories),
       saveSelectedProjectId(
         backup.selectedProjectId ?? backup.projects.first.id,

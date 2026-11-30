@@ -3,16 +3,17 @@ part of 'main.dart';
 const _cyberpunkRed = Color(0xFFFF2349);
 const _cyberpunkCyan = Color(0xFF56F1EA);
 
-class _CyberpunkBackdrop extends StatefulWidget {
-  const _CyberpunkBackdrop({required this.sidebar});
+class _CyberpunkFrames extends StatefulWidget {
+  const _CyberpunkFrames({required this.enabled, required this.child});
 
-  final bool sidebar;
+  final bool enabled;
+  final Widget child;
 
   @override
-  State<_CyberpunkBackdrop> createState() => _CyberpunkBackdropState();
+  State<_CyberpunkFrames> createState() => _CyberpunkFramesState();
 }
 
-class _CyberpunkBackdropState extends State<_CyberpunkBackdrop> {
+class _CyberpunkFramesState extends State<_CyberpunkFrames> {
   final _frame = ValueNotifier<int>(0);
   Timer? _clock;
   late final AppLifecycleListener _lifecycle;
@@ -37,8 +38,14 @@ class _CyberpunkBackdropState extends State<_CyberpunkBackdrop> {
     _updateClock();
   }
 
+  @override
+  void didUpdateWidget(covariant _CyberpunkFrames oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.enabled != oldWidget.enabled) _updateClock();
+  }
+
   void _updateClock() {
-    if (_visible && _motion) {
+    if (widget.enabled && _visible && _motion) {
       _clock ??= Timer.periodic(const Duration(milliseconds: 40), (_) {
         _frame.value = (_frame.value + 1) % 1440;
       });
@@ -57,8 +64,36 @@ class _CyberpunkBackdropState extends State<_CyberpunkBackdrop> {
   }
 
   @override
+  Widget build(BuildContext context) =>
+      _CyberpunkFrameScope(frame: _frame, child: widget.child);
+}
+
+class _CyberpunkFrameScope extends InheritedWidget {
+  const _CyberpunkFrameScope({required this.frame, required super.child});
+
+  final ValueListenable<int> frame;
+  static const still = AlwaysStoppedAnimation<int>(0);
+
+  static ValueListenable<int> of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<_CyberpunkFrameScope>()
+          ?.frame ??
+      still;
+
+  @override
+  bool updateShouldNotify(_CyberpunkFrameScope oldWidget) =>
+      frame != oldWidget.frame;
+}
+
+class _CyberpunkBackdrop extends StatelessWidget {
+  const _CyberpunkBackdrop({required this.sidebar});
+
+  final bool sidebar;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final frame = _CyberpunkFrameScope.of(context);
     final background = theme.custom(_ThemeColour.background);
     Color signal(_ThemeColour role, Color fallback) =>
         theme.custom(role) ??
@@ -74,20 +109,24 @@ class _CyberpunkBackdropState extends State<_CyberpunkBackdrop> {
           theme.scaffoldBackgroundColor,
           warm,
           cool,
-          sidebar: widget.sidebar,
+          sidebar: sidebar,
         ),
         child: Stack(
           fit: StackFit.expand,
           children: [
             RepaintBoundary(
               child: CustomPaint(
-                painter: _CircuitSignals(_frame, warm, cool,
-                    sidebar: widget.sidebar),
+                painter: _CircuitSignals(frame, warm, cool, sidebar: sidebar),
               ),
             ),
             RepaintBoundary(
               key: const ValueKey('cyberpunk-background-grain'),
-              child: CustomPaint(painter: _CyberpunkBackgroundGrain(_frame)),
+              child: CustomPaint(
+                painter: _CyberpunkBackgroundGrain(
+                  sidebar ? _CyberpunkFrameScope.still : frame,
+                  sweep: !sidebar,
+                ),
+              ),
             ),
           ],
         ),
@@ -97,9 +136,11 @@ class _CyberpunkBackdropState extends State<_CyberpunkBackdrop> {
 }
 
 class _CyberpunkBackgroundGrain extends CustomPainter {
-  _CyberpunkBackgroundGrain(this.frame) : super(repaint: frame);
+  _CyberpunkBackgroundGrain(this.frame, {this.sweep = true})
+      : super(repaint: frame);
 
   final ValueListenable<int> frame;
+  final bool sweep;
   static const _stepsPerBlend = 3;
   static final _textures = [8107, 5231, 9619, 4517, 5833, 2939].map((seed) {
     final picture = _CyberpunkFinish.makeGrain(seed);
@@ -115,8 +156,11 @@ class _CyberpunkBackgroundGrain extends CustomPainter {
   }).toList(growable: false);
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final tick = frame.value;
+  void paint(Canvas canvas, Size size) =>
+      paintFrame(canvas, size, frame.value, sweep: sweep);
+
+  static void paintFrame(Canvas canvas, Size size, int tick,
+      {required bool sweep}) {
     final index = (tick ~/ _stepsPerBlend) % _textures.length;
     final blend = (tick % _stepsPerBlend) / _stepsPerBlend;
     final bounds = Offset.zero & size;
@@ -133,10 +177,10 @@ class _CyberpunkBackgroundGrain extends CustomPainter {
       );
     }
 
-    final sweep = ((tick + 188) % 240) / 36;
-    if (sweep < 1 && size.height > 0) {
-      final strength = math.sin(math.pi * sweep);
-      final y = size.height * sweep;
+    final tracking = ((tick + 188) % 240) / 36;
+    if (tracking < 1 && sweep && size.height > 0) {
+      final strength = math.sin(math.pi * tracking);
+      final y = size.height * tracking;
       final band = Rect.fromCenter(
         center: Offset(size.width / 2, y),
         width: size.width,
@@ -164,7 +208,7 @@ class _CyberpunkBackgroundGrain extends CustomPainter {
 
   @override
   bool shouldRepaint(_CyberpunkBackgroundGrain oldDelegate) =>
-      oldDelegate.frame != frame;
+      oldDelegate.frame != frame || oldDelegate.sweep != sweep;
 }
 
 class _CircuitBoard extends CustomPainter {
@@ -223,11 +267,13 @@ class _CircuitBoard extends CustomPainter {
     }
 
     final span = width + height * 0.2;
-    _lightRail(canvas, span, height * 0.24, warm, strength: 0.68);
-    _lightRail(canvas, span, height * 0.47, cool, strength: 0.80);
-    _lightRail(canvas, span, height * 0.498, cool, strength: 0.42);
-    _lightRail(canvas, span, height * 0.68, warm, strength: 0.53);
-    _lightRail(canvas, span, height * 0.88, cool, strength: 0.30);
+    final railStrength = sidebar ? 1.0 : .42;
+    _lightRail(canvas, span, height * 0.24, warm, strength: .68 * railStrength);
+    _lightRail(canvas, span, height * 0.47, cool, strength: .80 * railStrength);
+    _lightRail(canvas, span, height * 0.498, cool,
+        strength: .42 * railStrength);
+    _lightRail(canvas, span, height * 0.68, warm, strength: .53 * railStrength);
+    _lightRail(canvas, span, height * 0.88, cool, strength: .30 * railStrength);
     canvas.restore();
 
     canvas.drawRect(
@@ -288,7 +334,7 @@ class _CircuitSignals extends CustomPainter {
   _CircuitSignals(this.frame, this.warm, this.cool, {required this.sidebar})
       : super(repaint: frame);
 
-  final ValueNotifier<int> frame;
+  final ValueListenable<int> frame;
   final Color warm;
   final Color cool;
   final bool sidebar;

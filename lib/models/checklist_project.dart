@@ -36,6 +36,7 @@ class ChecklistProject {
     this.importance = ProjectImportance.normal,
     this.coverImagePath,
     this.reminderAt,
+    this.calendarDate,
     List<ChecklistTask>? tasks,
   }) : tasks = tasks ?? [];
 
@@ -45,6 +46,14 @@ class ChecklistProject {
   ProjectImportance importance;
   String? coverImagePath;
   DateTime? reminderAt;
+  final DateTime? calendarDate;
+
+  DateTime? get calendarDay => _day(calendarDate);
+  DateTime? get reminderDay => _day(reminderAt?.toLocal());
+
+  static DateTime? _day(DateTime? date) =>
+      date == null ? null : DateTime(date.year, date.month, date.day);
+
   final List<ChecklistTask> tasks;
 
   int get completedTaskCount => tasks.where((task) => task.isDone).length;
@@ -56,6 +65,8 @@ class ChecklistProject {
         'importance': importance.name,
         'coverImagePath': coverImagePath,
         'reminderAt': reminderAt?.toIso8601String(),
+        if (calendarDate != null)
+          'calendarDate': calendarDate!.toIso8601String().split('T').first,
         'tasks': tasks.map((task) => task.toJson()).toList(),
       };
 
@@ -72,6 +83,9 @@ class ChecklistProject {
       createdAt: DateTime.parse(json['createdAt'] as String),
       importance: importance,
       coverImagePath: json['coverImagePath'] as String?,
+      calendarDate: json['calendarDate'] is String
+          ? DateTime.tryParse(json['calendarDate'] as String)
+          : null,
       reminderAt: switch (json['reminderAt']) {
         final String value when value.isNotEmpty => DateTime.tryParse(value),
         _ => null,

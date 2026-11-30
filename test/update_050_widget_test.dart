@@ -162,7 +162,7 @@ void main() {
     ));
     final priorityFace = priority.decoration! as BoxDecoration;
     expect(priorityFace.shape, BoxShape.circle);
-    expect(priorityFace.color, const Color(0xFF00978D));
+    expect(priorityFace.color, const Color(0xFF169FA7));
 
     void expectFlatRow(String name) {
       final row = _key(name);
@@ -295,7 +295,7 @@ void main() {
         .whereType<TextSpan>()
         .toList();
     const url = 'https://example.org';
-    expect(spans().first.style!.color, const Color(0xFF324256));
+    expect(spans().first.style!.color, const Color(0xFF354461));
     expect(spans().last.style!.color, const Color(0xFF1553A3));
     final text = editable.widget.controller.text;
     final box = editor

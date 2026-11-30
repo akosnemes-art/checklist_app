@@ -14,7 +14,7 @@ regression test for every approved visual or interaction change.
 ## Product identity and release policy
 
 - Product name: **CHECKLIST**.
-- Current source version: **0.5.9**. The Flutter build number may increase for
+- Current source version: **0.6.0** (Dart version `0.6.0`). The Flutter build number may increase for
   rebuilt APKs, but the public version must not change without explicit user
   approval.
 - Android application ID: `com.gather.checklist`.
@@ -38,7 +38,7 @@ These details have already been approved and must not change incidentally:
 - Square corners are used throughout buttons, fields, dialogs, menus, chips,
   drawers, snackbars, and window chrome except in Blue milk. Blue milk uses rounded
   corners and neumorphic raised and recessed surfaces with opposing soft
-  shadows. Blue milk uses a matte mint surface with upper-left highlights and
+  shadows. Blue milk uses cool matte blue-white surfaces with upper-left highlights and
   lower-right shadows. Its drawer opener matches the raised reminder and
   priority controls. Selected formatting icons have a lavender face and soft
   glow. Pressing buttons animates the relief inwards and back with up to
@@ -46,8 +46,9 @@ These details have already been approved and must not change incidentally:
   their resting relief. Reduced motion removes the travel and shows the
   pressed relief immediately. The radius follows Android's
   reported display corners within safe layout bounds and defaults to 18 dp.
-  Cyberpunk new-checklist, new-note, reminder, and task checkbox controls
-  have a bevel at the lower-right corner.
+  Cyberpunk new-checklist, new-note, save, camera capture, reminder, and
+  task checkbox controls have a bevel at the lower-right corner. The
+  two Notes header frames match the new-note bevel at a 1 dp stroke.
 - `CHECKLIST` and `NOTES` form one wordmark in the same font. There is no
   chromatic-aberration text effect. A checkmark appears immediately beside the
   selected mode, is visually aligned with the surrounding text, glitches when
@@ -67,10 +68,10 @@ These details have already been approved and must not change incidentally:
 - Checklist priorities are: low blue (`#229FE3`), normal purple
   (`#922FD0`), and high yellow (`#F3ED23`).
 - The task-composer placeholder beginning `add a task…` and the note-editor
-  placeholder `start writing…` are grey (`#9AA0AA`). Blue milk uses pale grey
-  (`#899095`) for the task composer and slate (`#536479`) for the note hint.
+  placeholder `start writing…` are grey (`#9AA0AA`). Blue milk uses blue-grey
+  (`#68788F`) for the task composer and slate (`#586982`) for the note hint.
   Typed note body text is white (`#F8F7FF`) in dark
-  mode, slate (`#324256`) in Blue milk, and black in Pencil.
+  mode, slate (`#354461`) in Blue milk, and black in Pencil.
 - Note-category colour affects the note title, category label, list indicator,
   and selected-row treatment. In Blue milk, bright category ink is darkened for
   readability while the category indicator retains the saved colour.
@@ -79,12 +80,12 @@ These details have already been approved and must not change incidentally:
   button, and category selector outside Blue milk. Cyberpunk's general UI borders, including
   the sidebar create buttons, use electric blue (`#379BFF`) with a faint
   glow by default.
-- Three-dot settings buttons are intentionally unframed and vertical. Pixel
-  draws the dots and Settings navigation glyphs as square pixels with a soft
-  glow that brightens on activation. Pixel also uses pixel-art glyphs for
-  the Notes formatting, category and photo controls.
-  Cyberpunk menu dots and task checkboxes use red and briefly glitch through
-  bright yellow on activation, then settle with a red glow while active.
+- Three-dot settings buttons are vertical. The calendar file menu uses the
+  same 44 dp frame and 21 dp icon size as its navigation and view buttons.
+  Pixel draws icons as square pixels in workspaces, menus, and date pickers,
+  and brightens menu glyphs while their popups are open. Cyberpunk icons use
+  red and glow, using the wordmark checkmark's displacement on activation.
+  An activation can briefly flash yellow before returning to red.
 - The Notes filter button and `new note` button have exactly the same height.
 - There are no static decorative hearts in the sidebar.
 - Popup dialogs have a two-pixel default-note-blue frame. The linked-note and
@@ -123,14 +124,19 @@ These details have already been approved and must not change incidentally:
 | Pencil high priority | `#0E2F44` |
 | Pencil medium priority | `#64696A` |
 | Pencil low priority | `#999999` |
-| Blue milk background, writing surface, and sidebar | `#E8FDF6` |
-| Blue milk body text | `#324256` |
-| Blue milk metadata and control ink | `#536479` |
-| Blue milk selected surface | `#E4DBF7` |
-| Blue milk completion gradient | `#9C72ED` to `#AF96F4` |
-| Blue milk high priority | `#E31F26` |
-| Blue milk medium priority | `#00978D` |
-| Blue milk low priority | `#B5B1D8` |
+| Blue milk background | `#E7EEF8` |
+| Blue milk raised and writing surfaces | `#F0F4FC` |
+| Blue milk sidebar | `#EAF4FA` |
+| Blue milk recessed aqua | `#E0F5FA` |
+| Blue milk ambient shadow | `#B5C5DB` |
+| Blue milk engraving shadow | `#91A5BE` |
+| Blue milk body text | `#354461` |
+| Blue milk metadata and control ink | `#586982` |
+| Blue milk selected surface | `#CBB9F2` |
+| Blue milk completion gradient | `#CBB9F2` to `#A68BE8` |
+| Blue milk high priority | `#D93646` |
+| Blue milk medium priority | `#169FA7` |
+| Blue milk low priority | `#B4A9D9` |
 
 The 18 category colours are defined once in `_noteColours` in
 `lib/main.dart`. Preserve their order because tests and saved user choices may
@@ -154,8 +160,12 @@ rely on the palette positions.
   the selected checklist header.
 - The selected checklist shows a calendar reminder button. In Blue milk the
   reminder button, calendar and time picker use sculpted surfaces. Blue milk's
-  calendar has extra margins and a scrollable body on shorter screens. It
-  opens a calendar and time picker; a saved reminder stays attached to that
+  calendar has a recessed aqua panel, raised month arrows, a lavender selection,
+  and a scrollable body on shorter screens. Its time picker clips directional
+  shadows and highlights to the digital numerals, colon, and dial glyphs. It
+  keeps locale-based 12- or 24-hour input and a keyboard mode. A picker updates
+  the reminder draft only on confirmation. The reminder control opens the date
+  and time pickers; a saved reminder stays attached to that
   checklist and can be changed or removed. The checklist sidebar three-dot
   menu includes the lowercase `reminder` action.
 - Cyberpunk's reminder picker has a red cut-corner frame with a brief glitch
@@ -199,15 +209,15 @@ rely on the palette positions.
   previews of the existing notes.
   The task text wraps within the remaining row width and also
   retains its established note-opening tap.
-- In Blue milk, priority controls use rounded colour bars and red `#E31F26` for high, teal `#00978D` for
-  medium, and lavender `#B5B1D8` for low. Its header priority control is
+- In Blue milk, priority controls use rounded colour bars and red `#D93646` for high, teal `#169FA7` for
+  medium, and lavender `#B4A9D9` for low. Its header priority control is
   at least 44 dp tall and its menu entries are 54 dp tall. In Pencil,
   priority controls use navy
   `#0E2F44` for high, dark grey `#64696A` for medium, and grey `#999999` for
   low. Boi priority colours do not change.
 - The selected checklist header includes its creation date and task counts.
 - Progress changes animate smoothly rather than jumping to the new value.
-  Blue milk uses a recessed track, including in empty checklists, with a clipped
+  Blue milk uses a recessed aqua track, including in empty checklists, with a clipped
   lavender fill. Its 24 dp task checkboxes are recessed when empty and use
   a lavender gradient and dark checkmark when checked. Task cards stay neutral
   and use 16 dp spacing. Blue milk inputs use a visible lavender focus marker.
@@ -225,6 +235,41 @@ rely on the palette positions.
   `add a task…`, without a parenthetical Done instruction.
 - Cyberpunk's task-composer frame glows brighter blue while the field has focus.
 - The empty checklist message is `your list starts here`.
+
+## Calendar
+
+- The unframed sidebar calendar button aligns with the filter in both
+  workspaces. It opens the full-screen calendar at the last date and view,
+  including a year's month grid or a scrolled week. Back returns to the
+  originating workspace.
+- The calendar header displays the active period with space after Back.
+  Its calendar button selects week, month, years, or today. The vertical
+  three-dot file menu and arrows share the view button’s frame and icon size. Month and week fit every day in the viewport. A
+  horizontal drag moves the adjacent page under the finger, and the heading
+  follows the page that occupies most of the viewport. Years are shown in
+  groups of twelve. A year opens its month grid, and a month opens its days.
+  Dates and first weekdays follow the selected language. Today has a filled
+  date badge. Tiles retain the active theme, including raised cards in Blue
+  milk and thin yellow angled frames in Cyberpunk.
+- Tasks and events are all-day entries with inclusive start and end dates.
+  Single-day entries use the same start and end date. Users can add them from
+  the calendar header or a day preview, and edit, complete tasks, or delete
+  entries from the day preview. Everything is stored locally. The calendar
+  menu exports a versioned CHECKLIST calendar JSON file and merges imported
+  entries and dated checklists by ID after confirmation. Full app backups
+  include calendar entries. The month and week grid shows up to four stacked
+  labelled bars for overlapping multi-day entries. Each bar fills the dates
+  it spans and can be tapped to edit it. The editor offers six theme colours
+  and six reusable custom slots using hue, saturation, and value controls.
+  Assigned colours follow the entry in local storage and exports.
+- A checklist's calendar date and its alarm date are independent. Calendar
+  dates use priority-coloured dots and reminder dates use priority-coloured
+  squares along the bottom of day and month tiles. Date-only entries survive
+  local storage and backup import/export.
+- Tapping a day opens its agenda and checklist preview. On shared dates the
+  picker switches between checklists. The tasks scroll above the actions.
+  `open it` selects the corresponding checklist and `new entry` opens the
+  existing checklist naming dialog for that date. Cancelling creates nothing.
 
 ## Notes mode
 
@@ -262,7 +307,9 @@ rely on the palette positions.
   `#5A9BFF` with a colour change.
   While editing, taps position the cursor.
 - The note editor has unframed bold, italic, and underline controls. Inactive
-  controls are default-note-blue; active controls are brand yellow. Formatting
+  controls are default-note-blue; active controls are brand yellow. Cyberpunk
+  starts with red controls that glitch into yellow on selection, and its note
+  writing frame fades into a glow on focus. Formatting
   is rendered directly in the editable text, applies to highlighted text, and
   remains active for newly typed characters until switched off. The three styles
   toggle independently and can be combined. Their controls align on the right
@@ -272,7 +319,7 @@ rely on the palette positions.
 - Tapping outside the note editor exits edit mode. The formatting toolbar is
   part of the editor tap region, so its buttons preserve focus and formatting
   state.
-- SV uses full wood-framed controls for `B`, `i`, and `U`, with Press Start 2P
+- Scribble Valley uses full wood-framed controls for `B`, `i`, and `U`, with Press Start 2P
   letters. Its category and photo buttons use the same finish and pixel glyphs.
 - The create-note dialog uses the dark-blue Notes theme in Boi and the note
   editor's writing surface in Pencil and Blue milk. The rename-note dialog uses a
@@ -307,7 +354,8 @@ rely on the palette positions.
 - Editing a category can change both its name and colour without breaking note
   assignments.
 - The normal change-category popup has `cancel`, `new`, and `remove` on one
-  horizontal row in that order. Blue milk uses borderless sculpted actions with
+  horizontal row in that order. Cyberpunk uses Cancel, Remove, then New in a
+  yellow HUD frame. Blue milk uses borderless sculpted actions with
   slate labels. Boi uses a blue frame, transparent background, and grey text
   for Cancel, and blue buttons with white frames and text for New and Remove.
 - Pressing `remove` changes colour dots into square selection boxes.
@@ -332,13 +380,13 @@ rely on the palette positions.
   It stays recessed as Settings expands or collapses and then returns to its
   raised position. The Blue milk Settings divider extends to both drawer edges
   and uses the same recessed relief as its list dividers. Cyberpunk Settings icons
-  are red and glow only while Settings is open.
+  are red and glow, with a brighter active state.
 - The main Settings page contains `themes`, `language`, `import / export`, and
   `about`.
 - The Themes page replaces the main option text with a fade and offers `Boi`,
-  `Pencil`, `Blue milk`, `Copper`, `Black Metal`, `Pixel`, `Cyberpunk`, and `SV`.
+  `Pencil`, `Blue milk`, `Copper`, `Black Metal`, `Pixel`, `Cyberpunk`, and `Scribble Valley`.
   Boi is the established dark appearance,
-  Pencil is the established light appearance, and Blue milk uses matte mint
+  Pencil is the established light appearance, and Blue milk uses cool blue-white
   surfaces with soft raised and recessed relief. It keeps the stored `pastel`
   preference and colour overrides.
   Metadata and menu dots use slate ink. Blue milk uses Manrope with Nunito as a
@@ -353,9 +401,11 @@ rely on the palette positions.
   and workspace have staggered 640 ms metallic glints that pause between
   passes and are disabled under reduced motion. Pixel uses black and neon
   green, 1980s-style Pixelify Sans typography, softly glowing priority controls,
-  and occasional slow grainy CRT distortion across its scanlines. SV uses
-  original stepped landscape art, warm parchment, wooden panel edges, and
-  VT323 text with Press Start 2P on the wordmark and formatting buttons.
+  and occasional slow grainy CRT distortion across its scanlines. Scribble
+  Valley uses original stepped landscape art, warm parchment, wooden panel
+  edges, and larger VT323 text with Press Start 2P on the wordmark and
+  formatting buttons. Its date and completion text keeps the previous sizes.
+  The saved theme name remains `sv`.
   Saved Newsprint
   selections migrate to Pixel and saved Glass selections migrate to Pencil.
   Cyberpunk uses coral Checklist and cyan
@@ -366,9 +416,10 @@ rely on the palette positions.
   Cyberpunk buttons have a 280 ms glitch on touch or hover. Cyberpunk loads
   directly, and all themes use the shared bottom-to-top reveal on selection.
   Cyberpunk signals and circuitry respond to saved HSV theme colours.
-  Cyberpunk refreshes low-opacity grain in the workspace and sidebar backgrounds
-  and occasionally sweeps a faint horizontal tracking band across them.
-  Popup surfaces retain stationary grain and soft accent-coloured illumination.
+  Cyberpunk refreshes low-opacity grain on the workspace, field, calendar, and
+  popup panels from one shared clock. The workspace can sweep a faint tracking
+  band, while the sidebar grain stays stationary. Popup panels use soft
+  accent-coloured illumination.
   Its 280 ms dialog
   transition opens a narrow illuminated frame, expands the layered panel, and
   fades in the contents. Menus open with eased expansion and staggered items.
@@ -391,7 +442,8 @@ rely on the palette positions.
   portable between installations.
 - The About page reads `designed by Ákos Nemes` above a theme-coloured
   `credits` button. The button is brand yellow in Boi. The popup scrolls the
-  credits upwards and includes Ákos Nemes and his email, Codex AI, and the
+  credits upwards and includes Ákos Nemes, the CHECKLIST GitHub link above
+  his email, Codex AI, and the
   font designers with the font, theme, and a labelled source link.
   It can be scrolled manually and
   disables automatic movement under reduced motion.
@@ -451,6 +503,10 @@ backward-compatible decoding:
 - `checklist.language.v1`
 - `checklist.sort.v1`
 - `checklist.noteSort.v1`
+- `checklist.calendarView.v1`
+- `checklist.calendarPosition.v1`
+- `checklist.calendarEntries.v1`
+- `checklist.calendarPalette.v1`
 - `checklist.selectedProject.v1`
 - `checklist.heartAnimation.v1`
 - `checklist.notes.v1`
@@ -473,7 +529,8 @@ deletion must remain restricted to the app-owned support directory.
 - `lib/modern_themes.dart`: Pixel palette, scanlines, and shared theme backdrop.
 - `lib/appearance_motion.dart`: bottom-to-top theme reveal and Pixel CRT noise.
 - `lib/interaction_finish.dart`: task checkboxes and themed settings menus.
-- `lib/pastel_finish.dart`: Blue milk typography, rounded shapes, and relief.
+- `lib/pastel_finish.dart`: Blue milk typography, material colours, and relief.
+- `lib/milk_time_picker.dart`: Blue milk time selection and glyph-level engraving.
 - `lib/sv_theme.dart`: SV palette, parchment frames, and backdrop.
 - `lib/cyberpunk_theme.dart` and `lib/cyberpunk_backdrop.dart`: Cyberpunk
   palette, button glitches, and animated circuitry.
@@ -483,6 +540,15 @@ deletion must remain restricted to the app-owned support directory.
 - `lib/app_localizations.dart` and `lib/app_translations.dart`: interface
   translations and the localized text wrapper.
 - `lib/app_version.dart`: public version and internal build number.
+- `lib/checklist_calendar.dart`: week and month grids, year drill-down, day
+  agendas, priority markers, and calendar file actions.
+- `lib/calendar_entry_dialog.dart`: task and event editor.
+- `lib/calendar_ranges.dart`: calendar row packing and multi-day bars.
+- `lib/calendar_colours.dart`: theme swatches and calendar colour editor.
+- `lib/themed_day_picker.dart`: calendar day and year selection with themed icons.
+- `lib/models/calendar_entry.dart` and `lib/models/calendar_backup.dart`:
+  date-only entries and the versioned calendar transfer format.
+- `lib/pixel_icons.dart`: Pixel glyphs and active menu icon rendering.
 - `lib/models/checklist_project.dart`: checklist/project and task models.
 - `lib/models/note.dart`: note and category models.
 - `lib/note_formatting.dart`: note formatting, selection, and rendered styles.
@@ -530,8 +596,8 @@ deletion must remain restricted to the app-owned support directory.
 
 ## Current verification baseline
 
-- Verified local Android APK: version 0.5.9 internal build `64`.
-- Current source baseline: 129 passing Flutter tests and clean static analysis.
+- Verified local Android APK: version 0.6.0 internal build `69`.
+- Current source baseline: 163 passing Flutter tests and clean static analysis.
   The iPhone target has passed source checks and still needs an Xcode build and
   physical-device verification. The two JVM typography tests and bounded image-input test passed for build 64. The APK includes camera-based cover
   capture, offline PaddleOCR, exact system-alarm checklist reminders,

@@ -16,6 +16,193 @@ Widget _cyberpunkOutline(
   );
 }
 
+Widget _cyberpunkPanelGrain(BuildContext context, Widget child) {
+  if (Theme.of(context).appearance != AppTheme.cyberpunk) return child;
+  return Stack(
+    fit: StackFit.passthrough,
+    children: [
+      child,
+      Positioned.fill(
+        child: IgnorePointer(
+          child: RepaintBoundary(
+            key: const ValueKey('cyberpunk-panel-grain'),
+            child: CustomPaint(
+              painter: _CyberpunkBackgroundGrain(
+                  _CyberpunkFrameScope.of(context),
+                  sweep: false),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+// The grain paints on the enclosing Material beneath its content. A shared
+// frame clock invalidates paint without rebuilding popup content or layout.
+class _CyberpunkMaterialGrain extends StatefulWidget {
+  const _CyberpunkMaterialGrain({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_CyberpunkMaterialGrain> createState() =>
+      _CyberpunkMaterialGrainState();
+}
+
+class _CyberpunkMaterialGrainState extends State<_CyberpunkMaterialGrain> {
+  _CyberpunkInkGrain? _grain;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _grain?.dispose();
+    _grain = null;
+    if (Theme.of(context).appearance != AppTheme.cyberpunk) return;
+    final material = Material.maybeOf(context);
+    if (material is RenderBox) {
+      _grain = _CyberpunkInkGrain(
+          material!, material as RenderBox, _CyberpunkFrameScope.of(context));
+    }
+  }
+
+  @override
+  void dispose() {
+    _grain?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+PopupMenuItemBuilder<T> _cyberpunkMenuBuilder<T>(
+        PopupMenuItemBuilder<T> build) =>
+    (context) {
+      final items = build(context);
+      if (Theme.of(context).appearance != AppTheme.cyberpunk || items.isEmpty) {
+        return items;
+      }
+      return [_CyberpunkMenuEntry(item: items.first), ...items.skip(1)];
+    };
+
+class _CyberpunkMenuEntry<T> extends PopupMenuEntry<T> {
+  const _CyberpunkMenuEntry({required this.item});
+
+  final PopupMenuEntry<T> item;
+
+  @override
+  double get height => item.height;
+
+  @override
+  bool represents(T? value) => item.represents(value);
+
+  @override
+  State<_CyberpunkMenuEntry<T>> createState() => _CyberpunkMenuEntryState<T>();
+}
+
+class _CyberpunkMenuEntryState<T> extends State<_CyberpunkMenuEntry<T>> {
+  @override
+  Widget build(BuildContext context) =>
+      _CyberpunkMaterialGrain(child: widget.item);
+}
+
+class _CyberpunkInkGrain extends InkFeature {
+  _CyberpunkInkGrain(
+      MaterialInkController controller, RenderBox box, this.frame)
+      : super(controller: controller, referenceBox: box) {
+    controller.addInkFeature(this);
+    frame.addListener(controller.markNeedsPaint);
+  }
+
+  final ValueListenable<int> frame;
+
+  @override
+  void paintFeature(Canvas canvas, Matrix4 transform) {
+    _CyberpunkBackgroundGrain.paintFrame(
+      canvas,
+      referenceBox.size,
+      frame.value,
+      sweep: false,
+    );
+  }
+
+  @override
+  void dispose() {
+    frame.removeListener(controller.markNeedsPaint);
+    super.dispose();
+  }
+}
+
+class _CyberpunkEditorFocus extends StatelessWidget {
+  const _CyberpunkEditorFocus({required this.focus, required this.child});
+
+  final FocusNode focus;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (theme.appearance != AppTheme.cyberpunk) return child;
+    final edge = theme.colorScheme.outline;
+    return ListenableBuilder(
+      listenable: focus,
+      child: _cyberpunkPanelGrain(context, child),
+      builder: (context, child) => TweenAnimationBuilder<double>(
+        tween: Tween(end: focus.hasFocus ? 1 : 0),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+        child: child,
+        builder: (context, strength, child) => CustomPaint(
+          key: const ValueKey('cyberpunk-note-focus'),
+          foregroundPainter: _CyberpunkEditorEdge(edge,
+              theme.custom(_ThemeColour.borders) ?? _brandYellow, strength),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _CyberpunkEditorEdge extends CustomPainter {
+  const _CyberpunkEditorEdge(this.edge, this.focusColour, this.strength);
+
+  final Color edge;
+  final Color focusColour;
+  final double strength;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.shortestSide < 4) return;
+    final bounds = (Offset.zero & size).deflate(1);
+    final path = Path()..addRect(bounds);
+    final ink = Color.lerp(edge, focusColour, strength)!;
+    canvas.drawPath(path, _cyberpunkGlowPaint(ink, .16 + strength * .68));
+    canvas.drawPath(
+        path,
+        Paint()
+          ..color = ink
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1 + strength * .5);
+    final railWidth = math.min(26.0, bounds.width * .12);
+    final trim = Paint()
+      ..color = ink
+      ..strokeWidth = 2;
+    canvas.drawLine(
+        bounds.topLeft, bounds.topLeft.translate(railWidth, 0), trim);
+    canvas.drawLine(
+        bounds.bottomRight.translate(-railWidth, 0), bounds.bottomRight, trim);
+  }
+
+  @override
+  bool shouldRepaint(_CyberpunkEditorEdge oldDelegate) =>
+      edge != oldDelegate.edge ||
+      focusColour != oldDelegate.focusColour ||
+      strength != oldDelegate.strength;
+}
+
 class _CyberpunkBorderGlow extends CustomPainter {
   const _CyberpunkBorderGlow(this.colour, this.shape, this.focus)
       : super(repaint: focus);
@@ -147,7 +334,6 @@ class _CyberpunkFinish extends CustomPainter {
   final Color accent;
   final Color? sidebarBorder;
   static const _tileSize = 160.0;
-  static final _grain = makeGrain(8107);
 
   static ui.Picture makeGrain(int seed) {
     final random = math.Random(seed);
@@ -168,23 +354,6 @@ class _CyberpunkFinish extends CustomPainter {
       );
     }
     return recorder.endRecording();
-  }
-
-  static void paintGrain(Canvas canvas, Rect bounds) {
-    canvas.save();
-    canvas.clipRect(bounds);
-    canvas.translate(bounds.left, bounds.top);
-    for (var y = 0.0; y < bounds.height; y += _tileSize) {
-      final start = -((y / _tileSize) * 47 % _tileSize);
-      canvas.save();
-      canvas.translate(start, y);
-      for (var x = start; x < bounds.width; x += _tileSize) {
-        canvas.drawPicture(_grain);
-        canvas.translate(_tileSize, 0);
-      }
-      canvas.restore();
-    }
-    canvas.restore();
   }
 
   @override
@@ -220,6 +389,8 @@ class _CyberpunkPopupFrame extends RoundedRectangleBorder {
     this.progress = 1,
     this.surface,
     this.reminder = false,
+    this.cutCorners = false,
+    this.grainFrame,
   });
 
   final Color accent;
@@ -227,8 +398,10 @@ class _CyberpunkPopupFrame extends RoundedRectangleBorder {
   // The native time picker owns its content. Fade it through a surface mask.
   final Color? surface;
   final bool reminder;
+  final bool cutCorners;
+  final int? grainFrame;
 
-  Path _outline(Rect rect) => reminder
+  Path _outline(Rect rect) => reminder || cutCorners
       ? const BeveledRectangleBorder(
           borderRadius: BorderRadius.only(
             topRight: Radius.circular(12),
@@ -273,7 +446,14 @@ class _CyberpunkPopupFrame extends RoundedRectangleBorder {
           opening, Paint()..color = colour.withValues(alpha: 1 - reveal));
     }
 
-    _CyberpunkFinish.paintGrain(canvas, opening);
+    if (grainFrame case final tick?) {
+      canvas.save();
+      canvas.clipPath(_outline(opening));
+      canvas.translate(opening.left, opening.top);
+      _CyberpunkBackgroundGrain.paintFrame(canvas, opening.size, tick,
+          sweep: false);
+      canvas.restore();
+    }
     canvas.save();
     canvas.clipRect(opening);
 
@@ -342,6 +522,8 @@ class _CyberpunkPopupFrame extends RoundedRectangleBorder {
         progress: progress ?? this.progress,
         surface: surface,
         reminder: reminder,
+        cutCorners: cutCorners,
+        grainFrame: grainFrame,
       );
 
   @override
@@ -351,8 +533,11 @@ class _CyberpunkPopupFrame extends RoundedRectangleBorder {
       other.accent == accent &&
       other.progress == progress &&
       other.surface == surface &&
-      other.reminder == reminder;
+      other.reminder == reminder &&
+      other.cutCorners == cutCorners &&
+      other.grainFrame == grainFrame;
 
   @override
-  int get hashCode => Object.hash(side, accent, progress, surface, reminder);
+  int get hashCode => Object.hash(
+      side, accent, progress, surface, reminder, cutCorners, grainFrame);
 }

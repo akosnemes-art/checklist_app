@@ -1,6 +1,29 @@
 part of 'app_localizations.dart';
 
 const _germanAndChinese = <String, (String, String)>{
+  "Redesigned Blue milk and engraved its reminder clock.": (
+    "Blue milk wurde neu gestaltet und die Ziffern der Erinnerungsuhr sind eingraviert.",
+    "重新设计了 Blue milk 主题，并为提醒时钟加入雕刻数字。"
+  ),
+  "calendar view": ("Kalenderansicht", "日历视图"),
+  "week": ("Woche", "周"),
+  "month": ("Monat", "月"),
+  "years": ("Jahre", "年份"),
+  "previous week": ("Vorherige Woche", "上一周"),
+  "next week": ("Nächste Woche", "下一周"),
+  "previous year": ("Vorheriges Jahr", "上一年"),
+  "next year": ("Nächstes Jahr", "下一年"),
+  "Added calendar views and refined the Cyberpunk theme.": (
+    "Neue Kalenderansichten und überarbeitetes Cyberpunk-Design.",
+    "新增日历视图并改进 Cyberpunk 主题。"
+  ),
+  "calendar": ("Kalender", "日历"),
+  "new entry": ("neuer Eintrag", "新建条目"),
+  "open it": ("öffnen", "打开"),
+  "Added a calendar for checklists and reminders.": (
+    "Ich habe einen Kalender für Checklisten und Erinnerungen hinzugefügt.",
+    "我为清单和提醒添加了日历。"
+  ),
   "Fixed asterisks in Notes and updated the app icon.": (
     "Ich habe die Sternchen in Notizen korrigiert und das App-Symbol aktualisiert.",
     "我修复了笔记中的星号问题，并更新了应用图标。"

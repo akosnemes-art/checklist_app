@@ -182,55 +182,6 @@ class _ThemeColourDialogState extends State<_ThemeColourDialog> {
         _draft[_editing!.name] = value.toColor().toARGB32();
       });
 
-  Widget _slider(String label, double value, double max, List<Color> colours,
-      ValueChanged<double> change) {
-    final name = localizeText(context, label);
-    return Row(
-      children: [
-        SizedBox(width: 72, child: AppText(label, maxLines: 2)),
-        Expanded(
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned(
-                left: 18,
-                right: 18,
-                child: IgnorePointer(
-                  child: Container(
-                    height: 5,
-                    decoration: BoxDecoration(
-                        gradient: LinearGradient(colors: colours)),
-                  ),
-                ),
-              ),
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 5,
-                  activeTrackColor: Colors.transparent,
-                  inactiveTrackColor: Colors.transparent,
-                  secondaryActiveTrackColor: Colors.transparent,
-                ),
-                child: Semantics(
-                  label: name,
-                  child: Slider(
-                    key: ValueKey('theme-hsv-$label'),
-                    max: max,
-                    value: value,
-                    label: value.round().toString(),
-                    semanticFormatterCallback: (value) => max == 360
-                        ? '${value.round()}°'
-                        : '${(value * 100).round()}%',
-                    onChanged: change,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _colourRow(_ThemeColour role) {
     final colour = _current(role);
     return Column(
@@ -260,40 +211,12 @@ class _ThemeColourDialogState extends State<_ThemeColourDialog> {
             ),
           ],
         ),
-        if (_editing == role) ...[
-          _slider(
-              'hue',
-              _hsv.hue,
-              360,
-              const [
-                Colors.red,
-                Color(0xFFFFFF00),
-                Color(0xFF00FF00),
-                Color(0xFF00FFFF),
-                Colors.blue,
-                Color(0xFFFF00FF),
-                Colors.red,
-              ],
-              (v) => _update(_hsv.withHue(v))),
-          _slider(
-              'saturation',
-              _hsv.saturation,
-              1,
-              [
-                _hsv.withSaturation(0).withValue(1).toColor(),
-                _hsv.withSaturation(1).withValue(1).toColor(),
-              ],
-              (v) => _update(_hsv.withSaturation(v))),
-          _slider(
-              'value',
-              _hsv.value,
-              1,
-              [
-                Colors.black,
-                _hsv.withValue(1).toColor(),
-              ],
-              (v) => _update(_hsv.withValue(v))),
-        ],
+        if (_editing == role)
+          _HsvColourSliders(
+            value: _hsv,
+            keyPrefix: 'theme',
+            onChanged: (change) => _update(change(_hsv)),
+          ),
         const Divider(height: 1),
       ],
     );
@@ -329,6 +252,7 @@ class _ThemeColourDialogState extends State<_ThemeColourDialog> {
             child: const AppText('cancel'),
           ),
           FilledButton(
+            style: _cyberpunkCutAction(context),
             onPressed: () => Navigator.pop(context, _draft),
             child: const AppText('save'),
           ),
@@ -336,11 +260,114 @@ class _ThemeColourDialogState extends State<_ThemeColourDialog> {
       );
 }
 
+class _HsvColourSliders extends StatelessWidget {
+  const _HsvColourSliders({
+    required this.value,
+    required this.keyPrefix,
+    required this.onChanged,
+  });
+
+  final HSVColor value;
+  final String keyPrefix;
+  final ValueChanged<HSVColor Function(HSVColor)> onChanged;
+
+  Widget _slider(BuildContext context, String label, double value, double max,
+      List<Color> colours, ValueChanged<double> change) {
+    final name = localizeText(context, label);
+    return Row(
+      children: [
+        SizedBox(width: 72, child: AppText(label, maxLines: 2)),
+        Expanded(
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                left: 18,
+                right: 18,
+                child: IgnorePointer(
+                  child: Container(
+                    height: 5,
+                    decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: colours)),
+                  ),
+                ),
+              ),
+              SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  trackHeight: 5,
+                  thumbShape: keyPrefix == 'calendar'
+                      ? _calendarSliderThumb(Theme.of(context))
+                      : null,
+                  activeTrackColor: Colors.transparent,
+                  inactiveTrackColor: Colors.transparent,
+                  secondaryActiveTrackColor: Colors.transparent,
+                ),
+                child: Semantics(
+                  label: name,
+                  child: Slider(
+                    key: ValueKey('$keyPrefix-hsv-$label'),
+                    max: max,
+                    value: value,
+                    label: value.round().toString(),
+                    semanticFormatterCallback: (value) => max == 360
+                        ? '${value.round()}°'
+                        : '${(value * 100).round()}%',
+                    onChanged: change,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        _slider(
+            context,
+            'hue',
+            value.hue,
+            360,
+            const [
+              Colors.red,
+              Color(0xFFFFFF00),
+              Color(0xFF00FF00),
+              Color(0xFF00FFFF),
+              Colors.blue,
+              Color(0xFFFF00FF),
+              Colors.red,
+            ],
+            (next) => onChanged((current) => current.withHue(next))),
+        _slider(
+            context,
+            'saturation',
+            value.saturation,
+            1,
+            [
+              value.withSaturation(0).withValue(1).toColor(),
+              value.withSaturation(1).withValue(1).toColor(),
+            ],
+            (next) => onChanged((current) => current.withSaturation(next))),
+        _slider(
+            context,
+            'value',
+            value.value,
+            1,
+            [
+              Colors.black,
+              value.withValue(1).toColor(),
+            ],
+            (next) => onChanged((current) => current.withValue(next))),
+      ]);
+}
+
 Color _sidebarColour(AppTheme appearance, bool notes) {
   return switch (appearance) {
     AppTheme.boi => notes ? _notesSidebar : _checklistSidebar,
     AppTheme.pencil => _lightSidebar,
-    AppTheme.pastel => _milkBackground,
+    AppTheme.pastel => _milkSidebar,
     AppTheme.copper ||
     AppTheme.blackMetal =>
       appearance._metalPalette!.sidebar(notes),
@@ -355,7 +382,7 @@ Color _createButtonColour(AppTheme appearance, bool notes) {
   return switch (appearance) {
     AppTheme.boi => notes ? _deepBlueButton : _darkPurpleButton,
     AppTheme.pencil => _lightControl,
-    AppTheme.pastel => _milkBackground,
+    AppTheme.pastel => notes ? _milkSurface : _milkAqua,
     AppTheme.copper ||
     AppTheme.blackMetal =>
       appearance._metalPalette!.button(notes),
@@ -375,7 +402,7 @@ Map<_ThemeColour, Color> _themeColourDefaults(AppTheme appearance, bool notes) {
       (pencil
           ? _lightControl
           : pastel
-              ? _milkLine
+              ? _milkAccent
               : _brandPurple);
   final note = metal?.notesAccent ??
       modern?.notesAccent ??
@@ -412,7 +439,7 @@ Map<_ThemeColour, Color> _themeColourDefaults(AppTheme appearance, bool notes) {
         (pencil
             ? _lightSurface
             : pastel
-                ? _milkBackground
+                ? _milkSurface
                 : _surfaceDark),
     _ThemeColour.sidebar: _sidebarColour(appearance, notes),
     _ThemeColour.text: metal?.ink ??

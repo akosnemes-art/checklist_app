@@ -132,20 +132,20 @@ void main() {
 
     final dots = find.descendant(
         of: _menu(0), matching: find.byIcon(Icons.more_vert_rounded));
-    Icon icon() => tester.widget<Icon>(dots);
+    Icon icon() => tester.widget<Icon>(dots.last);
     expect(icon().color, red);
-    expect(icon().shadows, isNull);
+    expect(icon().shadows!.single.blurRadius, 5);
     await tester.tap(_menu(0));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 240));
+    await tester.pump(const Duration(milliseconds: 260));
     expect(icon().color, yellow);
     await tester.pumpAndSettle();
     expect(icon().color, red);
-    expect(icon().shadows, isNotEmpty);
+    expect(icon().shadows!.single.blurRadius, 8);
     expect(find.text('edit'), findsOneWidget);
     await tester.tapAt(const Offset(8, 20));
     await tester.pumpAndSettle();
-    expect(icon().shadows, isNull);
+    expect(icon().shadows!.single.blurRadius, 5);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('Cyberpunk moving signals repaint after applying an HSV colour',
@@ -244,7 +244,7 @@ void main() {
     final drawerGlyph =
         find.descendant(of: drawer, matching: find.byIcon(Icons.menu_rounded));
     final icon = tester.widget<Icon>(drawerGlyph);
-    expect(icon.color, const Color(0xFF536479));
+    expect(icon.color, const Color(0xFF586982));
     expect(icon.shadows, isNull);
     final travel =
         find.ancestor(of: drawer, matching: _key('pastel-press-travel'));
@@ -275,13 +275,13 @@ void main() {
     expect(date.dayBackgroundColor!.resolve({WidgetState.selected}), isNotNull);
     expect(
       theme.outlinedButtonTheme.style!.foregroundColor!.resolve({}),
-      const Color(0xFF536479),
+      const Color(0xFF586982),
     );
     await _tap(tester, find.text('cancel'));
 
     await _tap(tester, find.byTooltip('open menu'));
     final create = tester.widget<FilledButton>(_key('sidebar-create-button'));
-    expect(create.style!.backgroundColor!.resolve({}), const Color(0xFFE8FDF6));
+    expect(create.style!.backgroundColor!.resolve({}), const Color(0xFFE0F5FA));
     await _tap(tester, _key('settings-toggle'));
     await _tap(tester, _key('settings-about'));
     await _tap(tester, _key('about-credits'));
@@ -317,7 +317,7 @@ void main() {
     expect(
         x(chevron), closeTo(x(_key('sidebar-checklist-settings').first), .001));
     expect(tester.getSize(chevron), const Size.square(32));
-    expect(tester.widget<Drawer>(find.byType(Drawer)).elevation, 0);
+    expect(tester.widget<Drawer>(find.byType(Drawer)).elevation, 8);
     final fullDivider = _key('settings-expanding-line');
     expect(tester.getRect(fullDivider).left, 0);
     expect(tester.getSize(fullDivider).width,
@@ -373,10 +373,13 @@ void main() {
     expect(_key('pastel-workspace-backdrop'), findsNothing);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('checklist.theme.v1'), 'sv');
+    expect(find.text('Scribble Valley'), findsOneWidget);
     final theme = Theme.of(tester.element(_key('workspace-surface')));
     expect(theme.brightness, Brightness.light);
     expect(theme.textTheme.headlineMedium!.fontFamily, 'VT323');
     expect(theme.textTheme.bodyMedium!.fontFamily, 'VT323');
+    expect(theme.textTheme.bodyLarge!.fontSize, 22);
+    expect(theme.textTheme.bodyMedium!.fontSize, 20);
     expect(
         tester
             .widget<AnimatedDefaultTextStyle>(_key('checklist-word-style'))
@@ -392,6 +395,9 @@ void main() {
     expect(face.color, const Color(0xFFFFECC8));
     expect((face.shape as OutlinedBorder).side.color, const Color(0xFF764330));
     await _tap(tester, _key('checklist-reminder-button'));
+    final dateCalendar = _key('checklist-reminder-calendar');
+    final day = find.descendant(of: dateCalendar, matching: find.text('15'));
+    expect(tester.widget<Text>(day).style!.fontSize, 19);
     final popup = tester.widget<AlertDialog>(_key('checklist-reminder-dialog'));
     expect(popup.shape, theme.dialogTheme.shape);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
@@ -437,19 +443,19 @@ void main() {
       final button =
           tester.widget<FilledButton>(_key('category-$action-button'));
       expect(
-          button.style!.backgroundColor!.resolve({}), const Color(0xFFE8FDF6));
+          button.style!.backgroundColor!.resolve({}), const Color(0xFFF0F4FC));
       expect(
-          button.style!.foregroundColor!.resolve({}), const Color(0xFF536479));
+          button.style!.foregroundColor!.resolve({}), const Color(0xFF586982));
       expect(button.style!.side!.resolve({}), BorderSide.none);
     }
     final cancel = tester.widget<TextButton>(_key('category-cancel-button'));
-    expect(cancel.style!.foregroundColor!.resolve({}), const Color(0xFF536479));
+    expect(cancel.style!.foregroundColor!.resolve({}), const Color(0xFF586982));
     await _tap(tester, _key('category-cancel-button'));
     expect(popup, findsNothing);
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets('Cyberpunk Settings icons are red and glow while open',
+  testWidgets('Cyberpunk Settings icons glow red and brighten while open',
       (tester) async {
     await _load(tester, 'cyberpunk');
     await _tap(tester, find.byTooltip('open menu'));
@@ -460,25 +466,28 @@ void main() {
     final arrow = find.descendant(
         of: _key('settings-chevron'),
         matching: find.byIcon(Icons.keyboard_arrow_down_rounded));
+    TextStyle glyph(Finder icon) => tester
+        .widget<RichText>(
+            find.descendant(of: icon, matching: find.byType(RichText)).last)
+        .text
+        .style!;
     for (final finder in [gear, arrow]) {
-      final icon = tester.widget<Icon>(finder);
-      expect(icon.color, red);
-      expect(icon.shadows, isNull);
+      expect(glyph(finder).color, red);
+      expect(glyph(finder).shadows!.single.blurRadius, 5);
     }
     await _tap(tester, _key('settings-toggle'));
-    for (final finder in [
-      gear,
-      arrow,
-      find.byIcon(Icons.translate_rounded),
-      find.byIcon(Icons.info_outline_rounded),
-    ]) {
-      final icon = tester.widget<Icon>(finder);
-      expect(icon.color, red);
-      expect(icon.shadows!.single.blurRadius, greaterThan(0));
+    for (final finder in [gear, arrow]) {
+      expect(glyph(finder).color, red);
+      expect(glyph(finder).shadows!.single.blurRadius, 8);
+    }
+    for (final icon in [Icons.translate_rounded, Icons.info_outline_rounded]) {
+      final style = glyph(find.byIcon(icon));
+      expect(style.color, red);
+      expect(style.shadows!.single.blurRadius, 5);
     }
     await _tap(tester, _key('settings-chevron'));
-    expect(tester.widget<Icon>(gear).shadows, isNull);
-    expect(tester.widget<Icon>(arrow).shadows, isNull);
+    expect(glyph(gear).shadows!.single.blurRadius, 5);
+    expect(glyph(arrow).shadows!.single.blurRadius, 5);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('Milk confines lavender progress and completion to small accents',
@@ -489,7 +498,7 @@ void main() {
     expect(track, findsOneWidget);
     expect(fill, findsNothing);
     final dynamic recess = tester.widget<CustomPaint>(track).painter;
-    expect(recess.colour, const Color(0xFFE8FDF6));
+    expect(recess.colour, const Color(0xFFE0F5FA));
     expect(recess.depth, 1);
 
     final mark =
@@ -512,9 +521,9 @@ void main() {
       of: _key('task-row-linked'),
       matching: _key('pastel-beveled-surface'),
     );
-    expect(face(row).color, const Color(0xFFE8FDF6));
+    expect(face(row).color, const Color(0xFFF0F4FC));
     final gradient = face(fill).gradient! as LinearGradient;
-    expect(gradient.colors, [const Color(0xFF9C72ED), const Color(0xFFAF96F4)]);
+    expect(gradient.colors, [const Color(0xFFCBB9F2), const Color(0xFFA68BE8)]);
     expect(find.ancestor(of: fill, matching: find.byType(ClipRRect)),
         findsAtLeastNWidgets(1));
     expect(tester.getSize(fill).width,
@@ -550,9 +559,9 @@ void main() {
         {'id': 'bright', 'name': 'Sunshine', 'colorValue': yellow.toARGB32()},
       ]),
     });
-    const muted = Color(0xFF536479);
+    const muted = Color(0xFF586982);
     final composer = tester.widget<TextField>(find.byType(TextField));
-    expect(composer.decoration!.hintStyle!.color, const Color(0xFF899095));
+    expect(composer.decoration!.hintStyle!.color, const Color(0xFF68788F));
     final dynamic focusBorder = composer.decoration!.focusedBorder;
     expect(focusBorder.focused, isTrue);
     final dots = find.descendant(
@@ -587,7 +596,7 @@ void main() {
         BorderRadius.circular(2.5));
     final priorityText =
         find.descendant(of: priority, matching: find.text('medium'));
-    const clay = Color(0xFFE8FDF6);
+    const clay = Color(0xFFF0F4FC);
     expect(contrast(textColour(priorityText), Color.alphaBlend(tint, clay)),
         greaterThanOrEqualTo(4.5));
 
@@ -724,9 +733,31 @@ void main() {
             findsOneWidget);
       } else {
         final plus = _key('note-ocr-button');
-        final field = tester.widget<Container>(plus);
-        expect((field.decoration! as BoxDecoration).border!.top.color,
-            const Color(0xFF379BFF));
+        final category = _key('cyberpunk-category-frame');
+        expect(tester.getSize(plus), tester.getSize(category));
+        OutlinedBorder frame(Finder target) => tester
+            .widget<Material>(
+              find
+                  .descendant(
+                    of: target,
+                    matching: find.byWidgetPredicate((widget) =>
+                        widget is Material &&
+                        widget.shape is BeveledRectangleBorder),
+                  )
+                  .first,
+            )
+            .shape! as OutlinedBorder;
+        final categoryButton =
+            tester.widget<IconButton>(_key('note-category-header-button'));
+        expect(categoryButton.style!.side!.resolve({}), BorderSide.none);
+        expect(frame(category), frame(plus));
+        expect(frame(plus).side.color, const Color(0xFF379BFF));
+        expect(frame(plus).side.width, 1);
+        expect(
+            frame(plus)
+                .getOuterPath(const Rect.fromLTWH(0, 0, 40, 40))
+                .contains(const Offset(39, 39)),
+            isFalse);
         final icon =
             find.descendant(of: plus, matching: find.byIcon(Icons.add_rounded));
         expect(tester.widget<Icon>(icon).color, const Color(0xFFFF2349));
@@ -749,11 +780,26 @@ void main() {
       expect(tester.getSize(task).height, greaterThan(firstLine));
       expect(tester.getTopLeft(_task('linked')).dy,
           closeTo(tester.getTopLeft(task).dy, .001));
+      final linkedMenu = find.descendant(
+          of: _key('task-row-linked'), matching: _key('task-settings'));
+      expect(tester.getCenter(linkedMenu).dy,
+          closeTo(tester.getCenter(_key('task-row-linked')).dy, .001));
+      if (_task('unlinked').evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          _task('unlinked'),
+          160,
+          scrollable: find
+              .descendant(
+                  of: find.byType(CustomScrollView),
+                  matching: find.byType(Scrollable))
+              .first,
+        );
+      }
       expect(tester.getTopLeft(_task('unlinked')).dy,
           closeTo(tester.getTopLeft(_key('task-text-unlinked')).dy, .001));
-      expect(tester.getCenter(_menu(0)).dy,
-          closeTo(tester.getCenter(_key('task-row-linked')).dy, .001));
-      expect(tester.getCenter(_menu(1)).dy,
+      final unlinkedMenu = find.descendant(
+          of: _key('task-row-unlinked'), matching: _key('task-settings'));
+      expect(tester.getCenter(unlinkedMenu).dy,
           closeTo(tester.getCenter(_key('task-row-unlinked')).dy, .001));
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
   }

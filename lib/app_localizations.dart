@@ -21,6 +21,23 @@ const welcomeMessage = 'You are using CHECKLIST version {version} '
     '(build {build}).\n\nDesigned by Ákos Nemes using Codex AI.';
 
 const _hungarian = <String, String>{
+  "Redesigned Blue milk and engraved its reminder clock.":
+      "Megújult a Blue milk téma, az emlékeztető órája pedig vésett számokat kapott.",
+  "calendar view": "naptárnézet",
+  "week": "hét",
+  "month": "hónap",
+  "years": "évek",
+  "previous week": "előző hét",
+  "next week": "következő hét",
+  "previous year": "előző év",
+  "next year": "következő év",
+  "Added calendar views and refined the Cyberpunk theme.":
+      "Új naptárnézetek és finomított Cyberpunk téma.",
+  "calendar": "naptár",
+  "new entry": "új bejegyzés",
+  "open it": "megnyitás",
+  "Added a calendar for checklists and reminders.":
+      "Naptárat adtam a listákhoz és az emlékeztetőkhöz.",
   "Fixed asterisks in Notes and updated the app icon.":
       "Javítottam a csillagok kezelését a jegyzetekben és frissítettem az alkalmazás ikonját.",
   "Notes now saves pending edits when you leave the app.":
@@ -411,14 +428,166 @@ const _hungarian = <String, String>{
   'Could not save your notes:': 'A jegyzeteket nem sikerült menteni:',
 };
 
-String? _translation(String language, String text) => switch (language) {
-      'hu' => _hungarian[text],
-      'fr' => _frenchAndCzech[text]?.$1,
-      'cs' => _frenchAndCzech[text]?.$2,
-      'de' => _germanAndChinese[text]?.$1,
-      'zh' => _germanAndChinese[text]?.$2,
-      _ => null,
-    };
+const _calendarTranslations =
+    <String, (String, String, String, String, String)>{
+  'theme colours': (
+    'témaszínek',
+    'couleurs du thème',
+    'barvy motivu',
+    'Designfarben',
+    '主题颜色'
+  ),
+  'custom colours': (
+    'egyéni színek',
+    'couleurs personnalisées',
+    'vlastní barvy',
+    'Eigene Farben',
+    '自定义颜色'
+  ),
+  'theme colour {slot}': (
+    'témaszín {slot}',
+    'couleur du thème {slot}',
+    'barva motivu {slot}',
+    'Designfarbe {slot}',
+    '主题颜色 {slot}'
+  ),
+  'custom colour {slot}': (
+    'egyéni szín {slot}',
+    'couleur personnalisée {slot}',
+    'vlastní barva {slot}',
+    'Eigene Farbe {slot}',
+    '自定义颜色 {slot}'
+  ),
+  'Added colour-coded calendar bars, Scribble Valley, and themed icons.': (
+    'Színes naptársávok, Scribble Valley és témához illő ikonok érkeztek.',
+    'Ajout des barres colorées du calendrier, de Scribble Valley et des icônes adaptées aux thèmes.',
+    'Přidány barevné pruhy kalendáře, Scribble Valley a ikony podle motivu.',
+    'Farbige Kalenderbalken, Scribble Valley und Designsymbole hinzugefügt.',
+    '新增彩色日历条、Scribble Valley 主题和主题图标。',
+  ),
+  'calendar settings': (
+    'naptárbeállítások',
+    'paramètres du calendrier',
+    'nastavení kalendáře',
+    'Kalendereinstellungen',
+    '日历设置'
+  ),
+  'export calendar': (
+    'naptár exportálása',
+    'exporter le calendrier',
+    'exportovat kalendář',
+    'Kalender exportieren',
+    '导出日历'
+  ),
+  'import calendar': (
+    'naptár importálása',
+    'importer le calendrier',
+    'importovat kalendář',
+    'Kalender importieren',
+    '导入日历'
+  ),
+  'Calendar exported.': (
+    'A naptár exportálva.',
+    'Calendrier exporté.',
+    'Kalendář byl exportován.',
+    'Kalender exportiert.',
+    '日历已导出。'
+  ),
+  'Calendar imported.': (
+    'A naptár importálva.',
+    'Calendrier importé.',
+    'Kalendář byl importován.',
+    'Kalender importiert.',
+    '日历已导入。'
+  ),
+  'Could not import calendar.': (
+    'Nem sikerült importálni a naptárt.',
+    'Impossible d’importer le calendrier.',
+    'Kalendář se nepodařilo importovat.',
+    'Kalender konnte nicht importiert werden.',
+    '无法导入日历。'
+  ),
+  'Could not export calendar.': (
+    'Nem sikerült exportálni a naptárt.',
+    'Impossible d’exporter le calendrier.',
+    'Kalendář se nepodařilo exportovat.',
+    'Kalender konnte nicht exportiert werden.',
+    '无法导出日历。'
+  ),
+  'Add calendar entries and scheduled checklists from this file? Existing items will be kept.':
+      (
+    'Hozzáadod a fájl naptárbejegyzéseit és ütemezett listáit? A meglévő elemek megmaradnak.',
+    'Ajouter les entrées du calendrier et les listes planifiées de ce fichier ? Les éléments existants seront conservés.',
+    'Přidat položky kalendáře a naplánované seznamy z tohoto souboru? Stávající položky zůstanou zachovány.',
+    'Kalendereinträge und geplante Checklisten aus dieser Datei hinzufügen? Vorhandene Einträge bleiben erhalten.',
+    '添加此文件中的日历条目和已安排的清单？现有项目将保留。',
+  ),
+  'Could not save calendar entry.': (
+    'Nem sikerült menteni a naptárbejegyzést.',
+    'Impossible d’enregistrer l’entrée du calendrier.',
+    'Položku kalendáře se nepodařilo uložit.',
+    'Kalendereintrag konnte nicht gespeichert werden.',
+    '无法保存日历条目。'
+  ),
+  'add task or event': (
+    'feladat vagy esemény hozzáadása',
+    'ajouter une tâche ou un événement',
+    'přidat úkol nebo událost',
+    'Aufgabe oder Termin hinzufügen',
+    '添加任务或活动'
+  ),
+  'edit calendar entry': (
+    'naptárbejegyzés szerkesztése',
+    'modifier l’entrée du calendrier',
+    'upravit položku kalendáře',
+    'Kalendereintrag bearbeiten',
+    '编辑日历条目'
+  ),
+  'task': ('feladat', 'tâche', 'úkol', 'Aufgabe', '任务'),
+  'event': ('esemény', 'événement', 'událost', 'Termin', '活动'),
+  'title': ('cím', 'titre', 'název', 'Titel', '标题'),
+  'start date': (
+    'kezdődátum',
+    'date de début',
+    'datum zahájení',
+    'Startdatum',
+    '开始日期'
+  ),
+  'end date': (
+    'befejezési dátum',
+    'date de fin',
+    'datum ukončení',
+    'Enddatum',
+    '结束日期'
+  ),
+  'same day': (
+    'ugyanaz a nap',
+    'même jour',
+    'stejný den',
+    'gleicher Tag',
+    '同一天'
+  ),
+  'completed': ('kész', 'terminée', 'dokončeno', 'erledigt', '已完成'),
+  'Added offline calendar tasks and events, date ranges, and calendar files.': (
+    'Offline naptárfeladatok és események, dátumtartományok és naptárfájlok érkeztek.',
+    'Ajout des tâches et événements hors ligne, des plages de dates et des fichiers de calendrier.',
+    'Přidány offline úkoly a události, rozsahy dat a soubory kalendáře.',
+    'Offline-Aufgaben und Termine, Datumsbereiche und Kalenderdateien hinzugefügt.',
+    '新增离线日历任务、活动、日期范围和日历文件。',
+  ),
+};
+
+String? _translation(String language, String text) {
+  final calendar = _calendarTranslations[text];
+  return switch (language) {
+    'hu' => calendar?.$1 ?? _hungarian[text],
+    'fr' => calendar?.$2 ?? _frenchAndCzech[text]?.$1,
+    'cs' => calendar?.$3 ?? _frenchAndCzech[text]?.$2,
+    'de' => calendar?.$4 ?? _germanAndChinese[text]?.$1,
+    'zh' => calendar?.$5 ?? _germanAndChinese[text]?.$2,
+    _ => null,
+  };
+}
 
 final _argument = RegExp(r'\{([a-z]+)\}');
 

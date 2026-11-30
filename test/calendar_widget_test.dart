@@ -1,0 +1,845 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:checklist_app/app_version.dart';
+import 'package:checklist_app/main.dart';
+import 'package:checklist_app/models/calendar_backup.dart';
+import 'package:checklist_app/models/calendar_entry.dart';
+import 'package:checklist_app/models/checklist_project.dart';
+import 'package:checklist_app/services/local_store.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Finder key(String value) => find.byKey(ValueKey(value));
+
+DateTime date(int day) {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, day);
+}
+
+Finder calendarDay(DateTime date) =>
+    key('calendar-day-${date.year}-${date.month}-${date.day}');
+
+Future<void> openCalendar(WidgetTester tester,
+    {String theme = 'boi',
+    bool mobile = false,
+    bool fromNotes = false,
+    String language = 'english',
+    String? view,
+    Size? viewport,
+    Map<String, int>? colours,
+    bool navigate = true,
+    List<CalendarEntry> entries = const []}) async {
+  final day = date(5);
+  final projects = [
+    ChecklistProject(
+        id: 'first',
+        name: 'At the market',
+        createdAt: day,
+        reminderAt: day.add(const Duration(hours: 12)),
+        importance: ProjectImportance.high,
+        tasks: List.generate(
+            40,
+            (i) => ChecklistTask(
+                id: 't$i', text: 'Market item $i', isDone: i == 0))),
+    ChecklistProject(
+        id: 'second', name: 'Library', createdAt: day, calendarDate: day),
+    ChecklistProject(
+      id: 'separate',
+      name: 'Service the car',
+      createdAt: day,
+      calendarDate: date(9),
+      reminderAt: date(19).add(const Duration(hours: 10)),
+      importance: ProjectImportance.low,
+    ),
+  ];
+  SharedPreferences.setMockInitialValues({
+    'checklist.projects.v1':
+        jsonEncode(projects.map((p) => p.toJson()).toList()),
+    'checklist.theme.v1': theme,
+    'checklist.calendarEntries.v1':
+        jsonEncode(entries.map((entry) => entry.toJson()).toList()),
+    if (view != null) 'checklist.calendarView.v1': view,
+    if (colours != null)
+      'checklist.themeColours.v1': jsonEncode({theme: colours}),
+    'checklist.language.v1': language,
+    'checklist.welcome.v1': true,
+    'checklist.lastSeenVersion.v1': checklistRelease,
+  });
+  tester.view.physicalSize =
+      viewport ?? (mobile ? const Size(380, 760) : const Size(1000, 800));
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(const ChecklistApp());
+  await tester.pumpAndSettle();
+  if (mobile) {
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+  }
+  if (fromNotes) {
+    await tester.tap(find.bySemanticsLabel('NOTES'));
+    await tester.pumpAndSettle();
+  }
+  if (navigate) {
+    await tester.tap(key('workspace-calendar-button'));
+    await tester.pumpAndSettle();
+    expect(key('calendar-workspace'), findsOneWidget);
+  }
+}
+
+void main() {
+  testWidgets(
+      'calendar previews multiple checklists and opens the selected one',
+      (tester) async {
+    await openCalendar(tester, mobile: true);
+    final cell = calendarDay(date(5));
+    expect(find.descendant(of: cell, matching: find.text('At the market')),
+        findsOneWidget);
+    expect(find.descendant(of: cell, matching: find.text('Library')),
+        findsOneWidget);
+    final reminder =
+        find.descendant(of: cell, matching: key('calendar-reminder-marker'));
+    final style =
+        tester.widget<DecoratedBox>(reminder).decoration as BoxDecoration;
+    expect(style.color, const Color(0xFFF3ED23));
+    expect(style.shape, BoxShape.rectangle);
+    await tester.tap(cell);
+    await tester.pumpAndSettle();
+    expect(find.text('Market item 0'), findsOneWidget);
+    final tasks = key('calendar-tasks-first');
+    await tester.drag(tasks, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .state<ScrollableState>(
+                find.descendant(of: tasks, matching: find.byType(Scrollable)))
+            .position
+            .pixels,
+        greaterThan(0));
+    await tester.tap(key('calendar-entry-picker'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Library').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open it'));
+    await tester.pumpAndSettle();
+    expect(find.text('Library'), findsWidgets);
+    expect(key('calendar-workspace'), findsNothing);
+    expect(await LocalStore().loadSelectedProjectId(), 'second');
+    expect(tester.state<ScaffoldState>(find.byType(Scaffold)).isDrawerOpen,
+        isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'new entry opens the naming dialog and persists its chosen date without an alarm',
+      (tester) async {
+    await openCalendar(tester);
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    final next = DateTime(date(1).year, date(1).month + 1, 2);
+    await tester.tap(calendarDay(next));
+    await tester.pumpAndSettle();
+    expect(find.text('open it'), findsNothing);
+    await tester.tap(find.text('new entry'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Garden jobs');
+    await tester.tap(key('create-checklist'));
+    await tester.pumpAndSettle();
+    final store = LocalStore();
+    final created = (await store.loadProjects())
+        .singleWhere((p) => p.name == 'Garden jobs');
+    expect(await store.loadSelectedProjectId(), created.id);
+    expect(created.calendarDay, next);
+    expect(created.reminderAt, isNull);
+    expect(
+        store
+            .decodeBackup(await store.createBackupBytes())
+            .projects
+            .last
+            .calendarDay,
+        next);
+    await tester.tap(key('workspace-calendar-button'));
+    await tester.pumpAndSettle();
+    expect(
+        find.descendant(
+            of: calendarDay(next), matching: find.text('Garden jobs')),
+        findsOneWidget);
+  });
+
+  testWidgets(
+      'German calendar returns to Notes on back and to Checklist for a new entry',
+      (tester) async {
+    await openCalendar(tester, fromNotes: true, language: 'german');
+    expect(find.text('Kalender'), findsNothing);
+    final labels =
+        MaterialLocalizations.of(tester.element(key('calendar-workspace')));
+    expect(tester.widget<Text>(key('calendar-period')).data,
+        labels.formatMonthYear(DateTime.now()));
+    await tester.tap(find.byTooltip(labels.backButtonTooltip));
+    await tester.pumpAndSettle();
+    expect(key('notes-sidebar'), findsOneWidget);
+    await tester.tap(key('workspace-calendar-button'));
+    await tester.pumpAndSettle();
+    await tester.tap(calendarDay(date(6)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('neuer Eintrag'));
+    await tester.pumpAndSettle();
+    expect(key('create-checklist'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(key('list-sidebar'), findsOneWidget);
+    expect(await LocalStore().loadProjects(), hasLength(3));
+  });
+
+  for (final theme in [
+    'pencil',
+    'pastel',
+    'goth',
+    'blackMetal',
+    'pixel',
+    'cyberpunk',
+    'sv'
+  ]) {
+    testWidgets('calendar day cells and popup use $theme on a phone',
+        (tester) async {
+      await openCalendar(tester, theme: theme, mobile: true);
+      final menu = key('calendar-view-settings');
+      final appearance = Theme.of(tester.element(menu));
+      if (theme == 'pixel') {
+        final dots =
+            find.descendant(of: menu, matching: key('pixel-settings-dots'));
+        final dynamic painter = tester.widget<CustomPaint>(dots).painter;
+        expect(painter.colour, appearance.colorScheme.primary);
+      } else {
+        final dots = find.descendant(
+            of: menu, matching: find.byIcon(Icons.more_vert_rounded));
+        expect(dots, findsOneWidget);
+        if (theme == 'cyberpunk') {
+          expect(tester.widget<Icon>(dots).color, const Color(0xFFFF2349));
+        }
+      }
+      final mode = key('calendar-view-button');
+      final bounds = tester.getRect(mode);
+      final settingsBounds = tester.getRect(menu);
+      expect(bounds.size, settingsBounds.size);
+      expect(bounds.center.dy, settingsBounds.center.dy);
+      ShapeDecoration frame(Finder button) => tester
+          .widgetList<DecoratedBox>(
+              find.ancestor(of: button, matching: find.byType(DecoratedBox)))
+          .map((widget) => widget.decoration)
+          .whereType<ShapeDecoration>()
+          .first;
+      expect(frame(mode), frame(menu));
+      final previous = find.byTooltip('Previous month');
+      final next = find.byTooltip('Next month');
+      expect(tester.getSize(previous), const Size.square(44));
+      expect(tester.getSize(next), const Size.square(44));
+      expect(frame(previous), frame(mode));
+      expect(frame(next), frame(mode));
+      expect(
+          tester
+              .widget<Icon>(find.descendant(
+                  of: previous, matching: find.byIcon(Icons.chevron_left)))
+              .size,
+          21);
+
+      final today = calendarDay(DateTime.now());
+      expect(find.descendant(of: today, matching: key('calendar-today-badge')),
+          findsOneWidget);
+      expect(
+          find.descendant(
+              of: mode, matching: find.byIcon(Icons.calendar_month_outlined)),
+          findsOneWidget);
+      final cell = calendarDay(date(5));
+      final size = tester.getSize(cell);
+      expect(size.width, greaterThan(46));
+      expect(size.height, greaterThan(80));
+      await tester.tap(cell);
+      await tester.pumpAndSettle();
+      expect(key('calendar-day-popup'), findsOneWidget);
+      expect(find.text('open it'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets('calendar date and reminder produce separate priority markers',
+      (tester) async {
+    await openCalendar(tester, mobile: true, colours: {'low': 0xFF34AA71});
+    final entry = calendarDay(date(9));
+    final reminder = calendarDay(date(19));
+    final entryDot =
+        find.descendant(of: entry, matching: key('calendar-entry-marker'));
+    final reminderSquare = find.descendant(
+        of: reminder, matching: key('calendar-reminder-marker'));
+    final dateStyle =
+        tester.widget<DecoratedBox>(entryDot).decoration as BoxDecoration;
+    final alarmStyle =
+        tester.widget<DecoratedBox>(reminderSquare).decoration as BoxDecoration;
+    expect(dateStyle.shape, BoxShape.circle);
+    expect(alarmStyle.shape, BoxShape.rectangle);
+    expect(dateStyle.color, const Color(0xFF34AA71));
+    expect(dateStyle.color, alarmStyle.color);
+    expect(
+        find.descendant(of: entry, matching: key('calendar-reminder-marker')),
+        findsNothing);
+    expect(
+        find.descendant(of: reminder, matching: key('calendar-entry-marker')),
+        findsNothing);
+    await tester.tap(reminder);
+    await tester.pumpAndSettle();
+    expect(find.text('Service the car'), findsWidgets);
+    expect(find.text('open it'), findsOneWidget);
+  });
+
+  testWidgets('year picker drills into twelve months and swipes by year',
+      (tester) async {
+    final now = DateTime.now();
+    await openCalendar(tester, mobile: true, view: 'year');
+    final cell = key('calendar-year-${now.year}');
+    final gesture = key('calendar-period-gesture');
+    expect(cell, findsOneWidget);
+    expect(key('calendar-month-${now.year}-${now.month}'), findsNothing);
+    await tester.drag(gesture, const Offset(-245, 0));
+    await tester.pumpAndSettle();
+    expect(key('calendar-year-${now.year + 12}'), findsOneWidget);
+    await tester.drag(gesture, const Offset(245, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(cell);
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+    await tester.tap(key('workspace-calendar-button'));
+    await tester.pumpAndSettle();
+    final month = key('calendar-month-${now.year}-${now.month}');
+    expect(find.descendant(of: month, matching: key('calendar-entry-marker')),
+        findsWidgets);
+    expect(
+        find.descendant(of: month, matching: key('calendar-reminder-marker')),
+        findsWidgets);
+    for (var i = 1; i <= 12; i++) {
+      expect(key('calendar-month-${now.year}-$i'), findsOneWidget);
+    }
+    await tester.drag(gesture, const Offset(-245, 0));
+    await tester.pumpAndSettle();
+    expect(key('calendar-month-${now.year + 1}-12'), findsOneWidget);
+    await tester.drag(gesture, const Offset(245, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(month);
+    await tester.pumpAndSettle();
+    expect(calendarDay(date(5)), findsOneWidget);
+    expect(await LocalStore().loadCalendarView(), 'month');
+  });
+
+  testWidgets('months move with the finger and change the title at a majority',
+      (tester) async {
+    await openCalendar(tester, mobile: true);
+    final gesture = key('calendar-period-gesture');
+    String? title() => tester.widget<Text>(key('calendar-period')).data;
+    final before = title();
+    final today = DateTime.now();
+    final here = calendarDay(date(5));
+    final next = calendarDay(DateTime(today.year, today.month + 1, 5));
+    final originalX = tester.getCenter(here).dx;
+    final drag = await tester.startGesture(tester.getCenter(gesture));
+    await drag.moveBy(const Offset(-24, 0));
+    await drag.moveBy(const Offset(-115, 0));
+    await tester.pump();
+    expect(tester.getCenter(here).dx, lessThan(originalX - 100));
+    expect(next, findsOneWidget);
+    expect(title(), before);
+
+    await drag.moveBy(const Offset(-110, 0));
+    await tester.pump();
+    expect(title(), isNot(before));
+    final nextTitle = title();
+    await drag.up();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+    await tester.tap(key('workspace-calendar-button'));
+    await tester.pumpAndSettle();
+    expect(title(), nextTitle);
+    expect(next.hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('calendar button selects week, month and years', (tester) async {
+    await openCalendar(tester, mobile: true);
+    final picker = key('calendar-view-button');
+    final gesture = key('calendar-period-gesture');
+    await tester.tap(picker);
+    await tester.pumpAndSettle();
+    expect(key('calendar-view-month'), findsOneWidget);
+    expect(key('calendar-view-year'), findsOneWidget);
+    expect(key('calendar-export'), findsNothing);
+    await tester.tap(key('calendar-view-week'));
+    await tester.pumpAndSettle();
+    expect(await LocalStore().loadCalendarView(), 'week');
+    String? title() => tester.widget<Text>(key('calendar-period')).data;
+    final week = title();
+    expect(week, contains(' – '));
+    await tester.drag(gesture, const Offset(-245, 0));
+    await tester.pumpAndSettle();
+    expect(title(), isNot(week));
+    final following = title();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+    await tester.tap(key('workspace-calendar-button'));
+    await tester.pumpAndSettle();
+    expect(title(), following);
+  });
+
+  testWidgets('six-week month fits all days on a short phone without scrolling',
+      (tester) async {
+    final now = DateTime.now();
+    await openCalendar(tester,
+        mobile: true, view: 'year', viewport: const Size(320, 500));
+    await tester.tap(key('calendar-year-${now.year}'));
+    await tester.pumpAndSettle();
+    final labels =
+        MaterialLocalizations.of(tester.element(key('calendar-workspace')));
+    final month = List.generate(12, (i) => i + 1).firstWhere((month) =>
+        DateUtils.firstDayOffset(now.year, month, labels) +
+            DateUtils.getDaysInMonth(now.year, month) >
+        35);
+    await tester.tap(key('calendar-month-${now.year}-$month'));
+    await tester.pumpAndSettle();
+    final end = DateUtils.getDaysInMonth(now.year, month);
+    final grid = key('calendar-period-gesture');
+    final scrollable = tester.widget<Scrollable>(
+        find.descendant(of: grid, matching: find.byType(Scrollable)));
+    expect(scrollable.axisDirection, AxisDirection.right);
+    for (var i = 1; i <= end; i++) {
+      final day = calendarDay(DateTime(now.year, month, i));
+      expect(day.hitTestable(), findsOneWidget);
+      expect(tester.getRect(day).bottom,
+          lessThanOrEqualTo(tester.getRect(grid).bottom + .001));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('sidebar calendar aligns with each filter and has no frame',
+      (tester) async {
+    await openCalendar(tester, mobile: true, navigate: false);
+    final button = key('workspace-calendar-button');
+    final filter = key('sidebar-filter-frame');
+    void check() {
+      expect(tester.getCenter(button).dx, tester.getCenter(filter).dx);
+      final icon = tester.widget<IconButton>(button);
+      expect(icon.style!.side!.resolve({}), BorderSide.none);
+      expect(icon.style!.backgroundColor!.resolve({}), Colors.transparent);
+      expect(
+          icon.style!.shape!.resolve({}).runtimeType, RoundedRectangleBorder);
+    }
+
+    check();
+    await tester.tap(find.bySemanticsLabel('NOTES'));
+    await tester.pumpAndSettle();
+    check();
+  });
+
+  testWidgets('Pixel menu icons light for the life of the popup',
+      (tester) async {
+    await openCalendar(tester, mobile: true, theme: 'pixel', navigate: false);
+    final sortIcon = key('pixel-icon-${Icons.sort_rounded.codePoint}');
+    dynamic glyph(Finder finder) => tester.widget<CustomPaint>(finder).painter!;
+    expect(glyph(sortIcon).active, isFalse);
+    await tester.tap(key('sidebar-filter-frame'));
+    await tester.pumpAndSettle();
+    expect(glyph(sortIcon).active, isTrue);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(glyph(sortIcon).active, isFalse);
+    await tester.tap(key('workspace-calendar-button'));
+    await tester.pumpAndSettle();
+
+    final view = key('calendar-view-button');
+    final icon = find.descendant(
+        of: view,
+        matching: key('pixel-icon-${Icons.calendar_month_outlined.codePoint}'));
+    expect(glyph(icon).active, isFalse);
+    await tester.tap(view);
+    await tester.pumpAndSettle();
+    expect(glyph(icon).active, isTrue);
+    await tester.tap(key('calendar-view-month'));
+    await tester.pumpAndSettle();
+    expect(glyph(icon).active, isFalse);
+    final menu = key('calendar-view-settings');
+    final dots =
+        find.descendant(of: menu, matching: key('pixel-settings-dots'));
+    expect(glyph(dots).active, isFalse);
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(glyph(dots).active, isTrue);
+    expect(key('calendar-view-week'), findsNothing);
+    expect(key('calendar-export'), findsOneWidget);
+    expect(key('calendar-import'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(calendarDay(date(5)));
+    await tester.pumpAndSettle();
+    final dropdown = key('calendar-entry-picker');
+    final arrow = find.descendant(
+      of: dropdown,
+      matching: key('pixel-icon-${Icons.arrow_drop_down.codePoint}'),
+    );
+    expect(glyph(arrow).active, isFalse);
+    await tester.tap(dropdown);
+    await tester.pumpAndSettle();
+    expect(glyph(arrow).active, isTrue);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(glyph(arrow).active, isFalse);
+  });
+
+  testWidgets('Blue milk jug matches the other theme icons in Cyberpunk',
+      (tester) async {
+    await openCalendar(tester, theme: 'cyberpunk', navigate: false);
+    await tester.tap(key('settings-toggle'));
+    await tester.pumpAndSettle();
+    await tester.tap(key('settings-themes'));
+    await tester.pumpAndSettle();
+    final jug = tester.widget<CustomPaint>(key('milk-jug-icon'));
+    final pencil = find.descendant(
+        of: key('theme-pencil'), matching: find.byIcon(Icons.edit_outlined));
+    final dynamic painter = jug.painter;
+    expect(painter.colour, tester.widget<Icon>(pencil).color);
+  });
+
+  testWidgets('calendar creates a same-day task and edits its completion',
+      (tester) async {
+    await openCalendar(tester, mobile: true);
+    final day = date(6);
+    await tester.tap(calendarDay(day));
+    await tester.pumpAndSettle();
+    await tester.tap(key('calendar-add-from-day'));
+    await tester.pumpAndSettle();
+    await tester.tap(key('calendar-kind-task'));
+    await tester.enterText(key('calendar-entry-title'), 'Buy stamps');
+    await tester.pump();
+    await tester.tap(key('calendar-save-entry'));
+    await tester.pumpAndSettle();
+    final added = (await LocalStore().loadCalendarEntries()).single;
+    expect(added.start, day);
+    expect(added.end, day);
+    expect(added.kind, CalendarEntryKind.task);
+    final item = key('calendar-scheduled-${added.id}');
+    expect(item, findsOneWidget);
+    await tester.tap(item);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(key('calendar-complete-task'));
+    await tester.tap(key('calendar-complete-task'));
+    await tester.tap(key('calendar-save-entry'));
+    await tester.pumpAndSettle();
+    expect((await LocalStore().loadCalendarEntries()).single.completed, isTrue);
+    await tester.tap(item);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(
+        of: key('calendar-entry-editor'), matching: find.text('delete')));
+    await tester.pumpAndSettle();
+    expect(await LocalStore().loadCalendarEntries(), isEmpty);
+    expect(item, findsNothing);
+  });
+
+  testWidgets('multi-day event is visible on both dates and in the full backup',
+      (tester) async {
+    await openCalendar(tester, mobile: true);
+    await tester.tap(calendarDay(date(10)));
+    await tester.pumpAndSettle();
+    await tester.tap(key('calendar-add-from-day'));
+    await tester.pumpAndSettle();
+    await tester.enterText(key('calendar-entry-title'), 'Garden show');
+    await tester.tap(key('calendar-end-date'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(
+        of: find.byType(DatePickerDialog), matching: find.text('12')));
+    await tester.tap(find.descendant(
+        of: find.byType(DatePickerDialog), matching: find.text('OK')));
+    await tester.pumpAndSettle();
+    expect(find.text('same day'), findsOneWidget);
+    await tester.tap(key('calendar-save-entry'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    Finder eventOn(int day) => find.descendant(
+        of: calendarDay(date(day)), matching: key('calendar-event-marker'));
+    expect(eventOn(10), findsOneWidget);
+    expect(eventOn(12), findsOneWidget);
+    expect(eventOn(13), findsNothing);
+
+    final store = LocalStore();
+    final backup = store.decodeBackup(await store.createBackupBytes());
+    final event = backup.calendarEntries.single;
+    expect(event.title, 'Garden show');
+    expect(event.start, date(10));
+    expect(event.end, date(12));
+    await store.saveCalendarEntries([]);
+    await store.restoreBackup(backup);
+    expect((await store.loadCalendarEntries()).single.end, date(12));
+  });
+
+  testWidgets('calendar renders four titled, coloured range lanes across days',
+      (tester) async {
+    final today = DateTime.now();
+    final labels = const DefaultMaterialLocalizations();
+    final calendarOffset =
+        DateUtils.firstDayOffset(today.year, today.month, labels);
+    final first = date(1 + (7 - calendarOffset) % 7 + 7);
+    final last = DateUtils.addDaysToDate(first, 3);
+    const swatch = Color(0xFF0589C3);
+    await openCalendar(tester, mobile: true, entries: [
+      for (var i = 0; i < 5; i++)
+        CalendarEntry(
+          id: 'range-$i',
+          title: 'Range $i',
+          kind: CalendarEntryKind.event,
+          start: first,
+          end: last,
+          colour: swatch.toARGB32(),
+        ),
+    ]);
+    Rect? prior;
+    for (var i = 0; i < 4; i++) {
+      final band = key('calendar-range-range-$i-${calendarDateText(first)}');
+      final box = tester.getRect(band);
+      expect(
+          box.left, closeTo(tester.getRect(calendarDay(first)).left + 3, .1));
+      expect(
+          box.right, closeTo(tester.getRect(calendarDay(last)).right - 3, .1));
+      if (prior != null) expect(box.top, greaterThan(prior.bottom));
+      prior = box;
+      final surface =
+          find.descendant(of: band, matching: find.byType(Material));
+      expect(tester.widget<Material>(surface).color, swatch);
+      expect(find.descendant(of: band, matching: find.text('Range $i')),
+          findsOneWidget);
+    }
+    expect(
+        key('calendar-range-range-4-${calendarDateText(first)}'), findsNothing);
+    await tester.tap(key('calendar-range-range-0-${calendarDateText(first)}'));
+    await tester.pumpAndSettle();
+    expect(key('calendar-entry-editor'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('calendar theme and custom slots apply and persist ARGB colours',
+      (tester) async {
+    await openCalendar(tester, mobile: true, theme: 'pixel');
+    await tester.tap(calendarDay(date(6)));
+    await tester.pumpAndSettle();
+    await tester.tap(key('calendar-add-from-day'));
+    await tester.pumpAndSettle();
+    await tester.enterText(key('calendar-entry-title'), 'Colour test');
+    await tester.ensureVisible(key('calendar-entry-colour'));
+    await tester.tap(key('calendar-entry-colour'));
+    await tester.pumpAndSettle();
+    final chooser = key('calendar-colour-dialog');
+    for (var i = 0; i < 6; i++) {
+      expect(key('calendar-theme-colour-$i'), findsOneWidget);
+      final custom = key('calendar-custom-colour-$i');
+      expect(
+          find.descendant(of: custom, matching: find.byIcon(Icons.add_rounded)),
+          findsOneWidget);
+    }
+    await tester.tap(key('calendar-theme-colour-2'));
+    await tester.pump();
+    await tester.tap(key('calendar-custom-colour-0'));
+    await tester.pumpAndSettle();
+    final hue = key('calendar-hsv-hue');
+    expect(hue, findsOneWidget);
+    expect(key('calendar-hsv-saturation'), findsOneWidget);
+    expect(key('calendar-hsv-value'), findsOneWidget);
+    await tester.tapAt(tester.getRect(hue).center);
+    await tester.pumpAndSettle();
+    final save = find.descendant(of: chooser, matching: find.text('save'));
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    await tester.tap(key('calendar-save-entry'));
+    await tester.pumpAndSettle();
+    final store = LocalStore();
+    final saved = (await store.loadCalendarEntries()).single;
+    expect(saved.colour, isNotNull);
+    expect((await store.loadCalendarPalette()).first, saved.colour);
+    expect(CalendarEntry.fromJson(saved.toJson()).colour, saved.colour);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Pixel also uses pixel graphics in the date picker',
+      (tester) async {
+    await openCalendar(tester, mobile: true, theme: 'pixel');
+    await tester.tap(key('calendar-add-entry'));
+    await tester.pumpAndSettle();
+    await tester.tap(key('calendar-end-date'));
+    await tester.pumpAndSettle();
+    final arrow = key('themed-picker-month-1');
+    final glyph = key('pixel-icon-${Icons.chevron_right.codePoint}');
+    expect(find.descendant(of: arrow, matching: glyph), findsOneWidget);
+    final month = key('themed-picker-years');
+    expect(
+        find.descendant(
+            of: month,
+            matching: key('pixel-icon-${Icons.arrow_drop_down.codePoint}')),
+        findsOneWidget);
+    expect(find.byType(DatePickerDialog), findsNothing);
+  });
+
+  testWidgets('calendar settings export and merge a local calendar file',
+      (tester) async {
+    final exported = CalendarBackup([
+      CalendarEntry(
+          id: 'event',
+          title: 'Study group',
+          kind: CalendarEntryKind.event,
+          start: date(13),
+          end: date(14)),
+    ], [
+      ChecklistProject(
+          id: 'imported-checklist',
+          name: 'Trip',
+          createdAt: date(13),
+          calendarDate: date(13),
+          coverImagePath: '/private/image.png',
+          tasks: [
+            ChecklistTask(
+                id: 'task', text: 'Pack', linkedNoteId: 'private-note'),
+          ]),
+    ]);
+    final platform = FilePickerPlatform.instance;
+    final picker = _CalendarPicker(exported.encode());
+    FilePickerPlatform.instance = picker;
+    addTearDown(() => FilePickerPlatform.instance = platform);
+    await openCalendar(tester, mobile: true);
+    final menu = key('calendar-view-settings');
+    final store = LocalStore();
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(key('calendar-import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('import'));
+      await tester.pumpAndSettle();
+    }
+    expect((await store.loadCalendarEntries()).single.title, 'Study group');
+    expect(await store.loadProjects(), hasLength(4));
+    final imported = (await store.loadProjects()).last;
+    expect(imported.coverImagePath, isNull);
+    expect(imported.tasks.single.linkedNoteId, isNull);
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    await tester.tap(key('calendar-export'));
+    await tester.pumpAndSettle();
+    final backup = CalendarBackup.decode(picker.saved!);
+    expect(backup.entries.single.end, date(14));
+    expect(backup.projects, hasLength(4));
+    expect(backup.projects.first.reminderDay, date(5));
+  });
+
+  test('calendar file rejects an invalid or reversed date', () {
+    final entry = CalendarEntry(
+        id: 'event',
+        title: 'Event',
+        kind: CalendarEntryKind.event,
+        start: date(13),
+        end: date(14));
+    expect(
+        () => CalendarEntry.fromJson({...entry.toJson(), 'end': '2026-02-31'}),
+        throwsFormatException);
+    expect(
+        () => CalendarEntry.fromJson({...entry.toJson(), 'end': '1900-01-01'}),
+        throwsFormatException);
+  });
+
+  test('changing a reminder leaves the independent calendar date intact', () {
+    final project = ChecklistProject(
+        id: 'a', name: 'A', createdAt: date(1), calendarDate: date(2));
+    project.reminderAt = date(8).toUtc();
+    expect(project.calendarDay, date(2));
+    expect(project.reminderDay, date(8));
+    final restored = ChecklistProject.fromJson(project.toJson());
+    expect(restored.calendarDay, date(2));
+    expect(restored.reminderDay, date(8));
+    project.reminderAt = null;
+    expect(project.calendarDay, date(2));
+    expect(project.reminderDay, isNull);
+    expect(
+        ChecklistProject.fromJson(
+                {'id': 'old', 'name': 'Old', 'createdAt': '2026-01-01'})
+            .calendarDay,
+        isNull);
+  });
+}
+
+class _CalendarPicker extends FilePickerPlatform {
+  _CalendarPicker(this.contents);
+
+  final Uint8List contents;
+  Uint8List? saved;
+
+  @override
+  Future<PlatformFile?> pickFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async =>
+      _CalendarFile(contents);
+
+  @override
+  Future<Uri?> saveFile({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+    String? dialogTitle,
+    String? initialDirectory,
+    Function(FilePickerStatus)? onFileSaving,
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    saved = bytes;
+    return Uri.file('/checklist-calendar.json');
+  }
+}
+
+base class _CalendarFile extends PlatformFile {
+  _CalendarFile(this.bytes);
+
+  final Uint8List bytes;
+
+  @override
+  String get name => 'checklist-calendar.json';
+
+  @override
+  Uri get uri => Uri.file('/checklist-calendar.json');
+
+  @override
+  Never get xFile => throw UnimplementedError();
+
+  @override
+  int lengthSync() => bytes.length;
+
+  @override
+  Future<int> length() async => bytes.length;
+
+  @override
+  Future<Uint8List> readAsBytes() async => bytes;
+
+  @override
+  Stream<Uint8List> readAsByteStream() => Stream.value(bytes);
+}

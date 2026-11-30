@@ -8,8 +8,8 @@ const _cyberpunkBevel = BeveledRectangleBorder(
   borderRadius: BorderRadius.only(bottomRight: Radius.circular(16)),
 );
 const _cyberpunkPalette = _ModernPalette(
-  background: Color(0xFF110B18),
-  panel: Color(0xFF211726),
+  background: Color(0xFF0A090D),
+  panel: Color(0xFF120F17),
   checklistSidebar: Color(0xE81C101C),
   notesSidebar: Color(0xE8131A27),
   ink: Color(0xFFFFECE7),
@@ -38,6 +38,7 @@ ThemeData _buildCyberpunkTheme(ThemeData dark, {required bool notes}) {
     shape: WidgetStatePropertyAll(RoundedRectangleBorder()),
     side: WidgetStatePropertyAll(BorderSide(color: _cyberpunkProgressBlue)),
     backgroundBuilder: _cyberpunkButtonLayer,
+    foregroundBuilder: _cyberpunkIconLayer,
   );
   return base.copyWith(
     inputDecorationTheme: fields.copyWith(
@@ -66,20 +67,71 @@ ThemeData _buildCyberpunkTheme(ThemeData dark, {required bool notes}) {
     filledButtonTheme: FilledButtonThemeData(style: style),
     outlinedButtonTheme: OutlinedButtonThemeData(style: style),
     textButtonTheme: TextButtonThemeData(style: style),
+    iconButtonTheme: IconButtonThemeData(
+      style: base.iconButtonTheme.style
+          ?.copyWith(foregroundBuilder: _cyberpunkIconLayer),
+    ),
+  );
+}
+
+Widget _cyberpunkHudTitle(BuildContext context, String label) {
+  final theme = Theme.of(context);
+  if (theme.appearance != AppTheme.cyberpunk) return AppText(label);
+  final text = localizeText(context, label);
+  return Text(
+    text.toUpperCase(),
+    semanticsLabel: text,
+    style: theme.textTheme.headlineSmall?.copyWith(
+      color: _cyberpunkCalendarEdge(theme),
+      fontStyle: FontStyle.italic,
+      fontWeight: FontWeight.w800,
+    ),
+  );
+}
+
+ButtonStyle? _cyberpunkCutAction(BuildContext context, {ButtonStyle? style}) {
+  if (Theme.of(context).appearance != AppTheme.cyberpunk) return style;
+  return (style ?? const ButtonStyle()).copyWith(
+    shape: const WidgetStatePropertyAll(_cyberpunkBevel),
+    backgroundBuilder: (context, states, child) =>
+        _cyberpunkButtonLayer(context, states, child, shape: _cyberpunkBevel),
+  );
+}
+
+Widget _cyberpunkNoteControl(BuildContext context, Widget child,
+    {required Key key}) {
+  final theme = Theme.of(context);
+  final shape = _cyberpunkBevel.copyWith(
+      side: BorderSide(color: theme.colorScheme.outline, width: 1));
+  return SizedBox.square(
+    key: key,
+    dimension: 40,
+    child: _cyberpunkOutline(
+      theme,
+      Material(
+        color: Colors.transparent,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: _cyberpunkPanelGrain(context, child),
+      ),
+      shape: shape,
+    ),
   );
 }
 
 Widget _cyberpunkButtonLayer(
   BuildContext context,
   Set<WidgetState> states,
-  Widget? child,
-) {
+  Widget? child, {
+  ShapeBorder shape = const RoundedRectangleBorder(),
+}) {
   return _CyberpunkButtonGlitch(
     enabled: !states.contains(WidgetState.disabled),
     hovered: states.contains(WidgetState.hovered),
     child: _cyberpunkOutline(
       Theme.of(context),
       child ?? const SizedBox.shrink(),
+      shape: shape,
     ),
   );
 }
