@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:checklist_app/app_version.dart';
@@ -93,10 +94,54 @@ void main() {
         (tester.widget<RepaintBoundary>(signals).child! as CustomPaint)
             .painter!;
     final orientation = painter.rotation as ValueNotifier<Offset>;
+    final size = tester.getSize(signals);
+    final corners = painter.projectCorners(size) as List<Offset>;
+    final width = corners.map((point) => point.dx).reduce(math.max) -
+        corners.map((point) => point.dx).reduce(math.min);
+    final height = corners.map((point) => point.dy).reduce(math.max) -
+        corners.map((point) => point.dy).reduce(math.min);
+    expect(height, greaterThan(width));
+    expect(height, closeTo(size.width * .70 * 1.20 / 6, 4));
     final beforeTilt = await pixels();
     orientation.value = const Offset(.18, -.15);
     await tester.pump();
     expect(await pixels(), isNot(orderedEquals(beforeTilt)));
+
+    final frame = painter.frame as ValueNotifier<int>;
+    frame.value = 0;
+    await tester.pump();
+    final atRest = await pixels();
+    final sampleWidth = (size.width * .25).ceil();
+    final sampleHeight = (size.height * .25).ceil();
+    Future<double> scanPosition(int tick) async {
+      frame.value = tick;
+      await tester.pump();
+      final sample = await pixels();
+      var total = 0;
+      var weightedY = 0.0;
+      for (var y = 0; y < sampleHeight; y++) {
+        // Exclude the moving hologram and its shadow at the centre.
+        if (y > sampleHeight * .40 && y < sampleHeight * .60) continue;
+        for (var x = 0; x < sampleWidth; x++) {
+          final r = (y * sampleWidth + x) * 4;
+          final change = (sample[r] - atRest[r]).abs();
+          total += change;
+          weightedY += change * y;
+        }
+      }
+      expect(total, greaterThan(0));
+      return weightedY / total / sampleHeight;
+    }
+
+    expect(await scanPosition(40), greaterThan(.70));
+    expect(await scanPosition(125), lessThan(.40));
+
+    final glitch = painter.wireframeGlitch as ValueNotifier<int>;
+    final normal = await pixels();
+    glitch.value = 5;
+    await tester.pump();
+    expect(await pixels(), isNot(orderedEquals(normal)));
+    glitch.value = 0;
 
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -109,6 +154,46 @@ void main() {
     final settings = await SharedPreferences.getInstance();
     expect(settings.getString('checklist.theme.v1'), 'cyberpunk');
     expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets(
+      'Cyberpunk schedules brief wireframe glitches 30 to 180 seconds apart',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'checklist.welcome.v1': true,
+      'checklist.lastSeenVersion.v1': checklistRelease,
+      'checklist.theme.v1': 'cyberpunk',
+    });
+    final clock = tester.binding.clock;
+    final beginning = clock.now();
+    await tester.pumpWidget(const ChecklistApp());
+    await tester.pumpAndSettle();
+    final hologram = _key('cyberpunk-hologram');
+    final dynamic painter =
+        (tester.widget<RepaintBoundary>(hologram).child! as CustomPaint)
+            .painter!;
+    final glitch = painter.wireframeGlitch as ValueNotifier<int>;
+    final starts = <DateTime>[];
+    glitch.addListener(() {
+      if (glitch.value == 1) starts.add(clock.now());
+    });
+    await tester.pump(const Duration(seconds: 29));
+    expect(starts, isEmpty);
+    await tester.pump(const Duration(seconds: 332));
+    expect(starts.length, greaterThanOrEqualTo(2));
+    expect(starts.first.difference(beginning).inSeconds,
+        inInclusiveRange(30, 180));
+    expect(starts[1].difference(starts[0]).inMilliseconds,
+        inInclusiveRange(30000, 180000));
+
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    await tester.pumpAndSettle();
+    final prior = starts.length;
+    await tester.pump(const Duration(minutes: 4));
+    expect(starts, hasLength(prior));
+    expect(glitch.value, 0);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('Saved Cyberpunk opens directly with its red hologram',

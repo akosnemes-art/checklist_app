@@ -615,7 +615,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Scribble Valley enlarges popups, priority and sort only locally',
+  testWidgets(
+      'Scribble Valley keeps large popups and sorting with a compact priority button',
       (tester) async {
     SharedPreferences.setMockInitialValues({
       'checklist.welcome.v1': true,
@@ -633,8 +634,12 @@ void main() {
       matching: find.text('medium'),
     );
     final priorityStyle = tester.widget<Text>(priority).style!;
-    expect(priorityStyle.fontSize, 24);
-    expect(priorityStyle.fontWeight, FontWeight.w700);
+    expect(priorityStyle.fontSize, 16);
+    expect(priorityStyle.fontWeight, FontWeight.w400);
+    final chip = tester
+        .widget<Container>(find.byKey(const ValueKey('priority-chip-normal')));
+    expect(chip.padding,
+        const EdgeInsets.symmetric(horizontal: 10, vertical: 6) * (2 / 3));
     expect(MediaQuery.textScalerOf(tester.element(priority)).scale(20), 20);
 
     final reminderButton =
@@ -670,6 +675,37 @@ void main() {
     final sort = tester.widget<Text>(find.text('date · newest')).style!;
     expect(sort.fontSize, 24);
     expect(sort.fontWeight, FontWeight.w700);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'checked and unchecked multiline tasks use identical compact text',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final theme in ['sv', 'boi']) {
+      SharedPreferences.setMockInitialValues({
+        'checklist.welcome.v1': true,
+        'checklist.lastSeenVersion.v1': checklistRelease,
+        'checklist.theme.v1': theme,
+        'checklist.projects.v1':
+            r'[{"id":"list","name":"Test","createdAt":"2026-11-21T10:00:00Z","tasks":[{"id":"open","text":"First line\nSecond line","isDone":false},{"id":"done","text":"First line\nSecond line","isDone":true}]}]',
+      });
+      await tester.pumpWidget(ChecklistApp(key: ValueKey(theme)));
+      await tester.pumpAndSettle();
+
+      final unchecked = find.byKey(const ValueKey('task-text-open'));
+      final checked = find.byKey(const ValueKey('task-text-done'));
+      final style = tester.widget<SelectableText>(unchecked).style!;
+      final doneStyle = tester.widget<SelectableText>(checked).style!;
+      expect(style.fontSize, theme == 'sv' ? 19 : doneStyle.fontSize);
+      expect(doneStyle.fontSize, style.fontSize);
+      expect(style.height, 1.225);
+      expect(doneStyle.height, style.height);
+      expect(tester.getSize(checked), tester.getSize(unchecked));
+      expect(doneStyle.decoration, TextDecoration.lineThrough);
+    }
     expect(tester.takeException(), isNull);
   });
 

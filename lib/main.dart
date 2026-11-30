@@ -90,6 +90,8 @@ const _sidebarContentInsets = EdgeInsets.fromLTRB(18, 0, 14, 0);
 const _settingsResizeDuration = Duration(milliseconds: 380);
 const _sidebarEntryMenuSize = 36.0;
 const _buildChanges = <String>[
+  'Tightened task line spacing and made Scribble Valley’s priority button smaller.',
+  'Refined Cyberpunk’s upright hologram and upward pixel distortion.',
   'Doubled Scribble Valley popup text and made its reminders taller.',
   'Added a red laser hologram and an upward glitch to Cyberpunk.',
   'Added themed cover photo frames, copper checkmarks, and new launcher artwork.',
@@ -7141,8 +7143,8 @@ class _TaskRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final taskStyle = theme.textTheme.bodyLarge!.copyWith(
-      fontSize: task.isDone && theme.appearance == AppTheme.sv ? 19 : null,
-      height: 1.45,
+      fontSize: theme.appearance == AppTheme.sv ? 19 : null,
+      height: 1.225,
       color: task.isDone
           ? theme.appearance == AppTheme.pastel
               ? _pastelSecondaryInk(theme)
@@ -7293,6 +7295,8 @@ class _ImportanceChip extends StatelessWidget {
     final theme = Theme.of(context);
     final color = _themedImportanceColor(theme, importance,
         isPastel: isPastel, isPencil: isPencil);
+    final scribble = theme.appearance == AppTheme.sv;
+    final scale = scribble ? 2 / 3 : 1.0;
     final mediumRim = _blackMetalMediumRim(theme, importance, width: 2);
     return _pastelPressable(
       theme,
@@ -7301,15 +7305,17 @@ class _ImportanceChip extends StatelessWidget {
         key: ValueKey('priority-chip-${importance.name}'),
         padding: isPastel
             ? const EdgeInsets.symmetric(horizontal: 16, vertical: 11)
-            : const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            : const EdgeInsets.symmetric(horizontal: 10, vertical: 6) * scale,
         decoration: isPastel
             ? null
             : BoxDecoration(
                 color:
                     mediumRim != null ? color : color.withValues(alpha: 0.12),
                 border: mediumRim ??
-                    _copperRim(theme,
-                        Border.fromBorderSide(_surfaceSide(theme, color))),
+                    _copperRim(
+                        theme,
+                        Border.fromBorderSide(
+                            _surfaceSide(theme, color, width: 2 * scale))),
                 boxShadow: _priorityGlow(theme, color),
               ),
         child: Row(
@@ -7319,20 +7325,18 @@ class _ImportanceChip extends StatelessWidget {
               importance: importance,
               isPastel: isPastel,
               isPencil: isPencil,
-              width: isPastel ? 5 : 4,
-              height: isPastel ? 22 : 16,
+              width: isPastel ? 5 : 4 * scale,
+              height: isPastel ? 22 : 16 * scale,
             ),
-            const SizedBox(width: 7),
+            SizedBox(width: 7 * scale),
             AppText(
               _importanceLabel(importance),
               style: (isPastel
                       ? theme.textTheme.labelLarge
                       : theme.textTheme.labelMedium)
                   ?.copyWith(
-                      fontSize: theme.appearance == AppTheme.sv ? 24 : null,
-                      fontWeight: theme.appearance == AppTheme.sv
-                          ? FontWeight.w700
-                          : null,
+                      fontSize: scribble ? 24 * scale : null,
+                      fontWeight: scribble ? FontWeight.w400 : null,
                       color: isPastel
                           ? _pastelAccentInk(color)
                           : mediumRim != null

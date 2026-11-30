@@ -430,6 +430,21 @@ const _hungarian = <String, String>{
 
 const _calendarTranslations =
     <String, (String, String, String, String, String)>{
+  'Tightened task line spacing and made Scribble Valley’s priority button smaller.':
+      (
+    'Kisebb lett a feladatok sorköze és a Scribble Valley prioritásgombja.',
+    'L’interligne des tâches a été réduit et le bouton de priorité de Scribble Valley est plus petit.',
+    'Řádky úkolů mají menší rozestupy a tlačítko priority v motivu Scribble Valley je menší.',
+    'Aufgaben haben weniger Zeilenabstand, und die Prioritätstaste in Scribble Valley ist kleiner.',
+    '缩小了任务文本的行距和 Scribble Valley 的优先级按钮。',
+  ),
+  'Refined Cyberpunk’s upright hologram and upward pixel distortion.': (
+    'Megújult a Cyberpunk álló hologramja és felfelé futó pixeltorzítása.',
+    'L’hologramme vertical et la distorsion ascendante des pixels de Cyberpunk ont été affinés.',
+    'Cyberpunk má vylepšený svislý hologram a stoupající deformaci pixelů.',
+    'Cyberpunks aufrechtes Hologramm und die aufwärts laufende Pixelverzerrung wurden verfeinert.',
+    '改进了 Cyberpunk 的竖立全息图和向上移动的像素失真效果。',
+  ),
   'Doubled Scribble Valley popup text and made its reminders taller.': (
     'A Scribble Valley felugró ablakainak betűmérete megduplázódott, az emlékeztetők pedig magasabbak lettek.',
     'Le texte des fenêtres de Scribble Valley a doublé de taille et les rappels sont plus hauts.',

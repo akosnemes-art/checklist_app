@@ -33,7 +33,7 @@ To move to another phone, use **Settings → import / export** to save a JSON ba
 
 ## What changed in 0.6.2
 
-Scribble Valley has larger popup text and reminder controls, bolder priority and sort labels, and a kookaburra that flies across the workspace. Cyberpunk has a red laser wireframe and an upward digital glitch. Copper frames and checkmarks reflect light as the phone moves. Checklist cover photos now have theme-specific frames, and the launcher uses the new artwork. [Release notes](https://github.com/akosnemes-art/checklist_app/releases/tag/v0.6.2)
+Scribble Valley has larger popup text and reminder controls, a compact priority button, and a kookaburra that flies across the workspace. Checked and unchecked tasks have matching, tighter text spacing. Cyberpunk has a small upright red laser wireframe and an upward pixel glitch. Copper frames and checkmarks reflect light as the phone moves. Checklist cover photos now have theme-specific frames, and the launcher uses the new artwork. [Release notes](https://github.com/akosnemes-art/checklist_app/releases/tag/v0.6.2)
 
 ## What changed in 0.6.1
 

@@ -211,8 +211,10 @@ rely on the palette positions.
   the linked note in a scrollable popup that renders the note's formatting.
   Links in the popup are clickable. The `+ note` chooser shows formatted
   previews of the existing notes.
-  The task text wraps within the remaining row width and also
-  retains its established note-opening tap.
+  The task text wraps within the remaining row width and retains its
+  established note-opening tap. Checked and unchecked text share the same
+  font size and line height. Line height is 1.225, and Scribble Valley
+  uses 19 dp task text in both states.
 - In Blue milk, priority controls use rounded colour bars and red `#D93646` for high, teal `#169FA7` for
   medium, and lavender `#B4A9D9` for low. Its header priority control is
   at least 44 dp tall and its menu entries are 54 dp tall. In Pencil,
@@ -419,8 +421,10 @@ rely on the palette positions.
   and occasional slow grainy CRT distortion across its scanlines. Scribble
   Valley uses original stepped landscape art, warm parchment, wooden panel
   edges, and larger VT323 text with Press Start 2P on the wordmark and
-  formatting buttons. Popup text is twice its base size. Priority controls
-  and sidebar sort menus use larger bold labels. Checklist date and
+  formatting buttons. Popup text is twice its base size. The priority
+  button face is two-thirds of its build 72 scale and has a regular 16 dp
+  label. The priority menu and sidebar sort labels remain larger and bold.
+  Checklist date and
   completion text in the workspace keep their previous sizes. The supplied kookaburra sprite crosses the main
   workspace every 30 to 180 seconds, facing the direction of travel. It only
   flies while the workspace is visible and motion is enabled.
@@ -428,9 +432,12 @@ rely on the palette positions.
   Saved Newsprint
   selections migrate to Pixel and saved Glass selections migrate to Pencil.
   Cyberpunk uses coral Checklist and cyan
-  Notes accents and Rajdhani headings. A levitating 3D wireframe sits in the
-  centre of the workspace, with glowing red laser edges and an upward
-  digital glitch. Gyroscope input subtly rotates the wireframe. The sidebar
+  Notes accents and Rajdhani headings. A small upright 3D wireframe with
+  glowing red laser edges levitates in the centre of the workspace. It is
+  scaled to one-sixth of the previous projection size and glitches at
+  random intervals of 30 to 180 seconds. A separate digital scan rises
+  through the backdrop with quantized pixel tearing and split colour
+  highlights. Gyroscope input subtly rotates the wireframe. The sidebar
   uses a stationary backdrop. Its red new-checklist and blue (`#165AC8`)
   new-note buttons glitch on touch and at random intervals from 5 to 15
   seconds while visible. The other
@@ -618,8 +625,8 @@ deletion must remain restricted to the app-owned support directory.
 
 ## Current verification baseline
 
-- Verified local Android APK: version 0.6.2 internal build `72`.
-- Current source baseline: 172 passing Flutter tests and clean static analysis.
+- Verified local Android APK: version 0.6.2 internal build `73`.
+- Current source baseline: 174 passing Flutter tests and clean static analysis.
   The iPhone target has passed source checks and still needs an Xcode build and
   physical-device verification. The two JVM typography tests and bounded image-input test passed for build 64. The APK includes camera-based cover
   capture, offline PaddleOCR, exact system-alarm checklist reminders,
