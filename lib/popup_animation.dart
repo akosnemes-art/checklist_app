@@ -14,11 +14,10 @@ Widget _animatedTimePicker(
     return _MilkTimePicker(initialTime: initialTime, helpText: helpText);
   }
   final cyberpunk = base.appearance == AppTheme.cyberpunk;
-  final scribble = base.appearance == AppTheme.sv;
   final grain = _CyberpunkFrameScope.of(context);
   final surface = base.dialogTheme.backgroundColor ?? base.colorScheme.surface;
   final frame = base.dialogTheme.shape! as RoundedRectangleBorder;
-  final picker = AnimatedBuilder(
+  return AnimatedBuilder(
     animation: cyberpunk ? Listenable.merge([animation, grain]) : animation,
     child: TimePickerDialog(
       initialTime: initialTime,
@@ -33,11 +32,6 @@ Widget _animatedTimePicker(
             : null,
         timePickerTheme: base.timePickerTheme.copyWith(
           backgroundColor: surface,
-          dialTextStyle: scribble
-              ? base.textTheme.bodyLarge?.copyWith(
-                  fontSize: (base.textTheme.bodyLarge?.fontSize ?? 22) * 2,
-                )
-              : null,
           shape: cyberpunk
               ? _CyberpunkPopupFrame(
                   side: _cyberpunkReminderFrame.side,
@@ -62,7 +56,6 @@ Widget _animatedTimePicker(
       child: child!,
     ),
   );
-  return scribble ? _svPopupTypography(context, picker) : picker;
 }
 
 Widget _popupAlert(
@@ -94,7 +87,7 @@ Widget _popupAlert(
   Widget? fade(Widget? child) =>
       child == null ? null : FadeTransition(opacity: contents, child: child);
 
-  final dialog = AnimatedBuilder(
+  return AnimatedBuilder(
     animation: animation,
     builder: (context, _) => AlertDialog(
       key: key,
@@ -148,7 +141,6 @@ Widget _popupAlert(
       actionsOverflowButtonSpacing: milk || scribble ? 8 : null,
     ),
   );
-  return scribble ? _svPopupTypography(context, dialog) : dialog;
 }
 
 class _DrawnPopupFrame extends RoundedRectangleBorder {

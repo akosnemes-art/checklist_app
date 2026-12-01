@@ -574,6 +574,43 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
+  testWidgets(
+      'Scribble Valley cover crop keeps the shared type scale on a phone',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'checklist.welcome.v1': true,
+      'checklist.lastSeenVersion.v1': checklistRelease,
+      'checklist.theme.v1': 'sv',
+    });
+    tester.view.physicalSize = const Size(360, 610);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final originalPicker = FilePickerPlatform.instance;
+    FilePickerPlatform.instance =
+        _ImageFilePicker(File('Checklist_app_icon_safe.png').absolute.path);
+    addTearDown(() => FilePickerPlatform.instance = originalPicker);
+    await tester.pumpWidget(const ChecklistApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add a cover image'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('browse'));
+
+    final frame = find.byKey(const ValueKey('cover-crop-frame'));
+    for (var attempt = 0; attempt < 25 && frame.evaluate().isEmpty; attempt++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 60)),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    await tester.pumpAndSettle();
+    final theme = Theme.of(tester.element(frame));
+    expect(theme.dialogTheme.titleTextStyle!.fontSize, 28);
+    expect(theme.dialogTheme.contentTextStyle!.fontSize, 22);
+    expect(tester.getSize(frame).aspectRatio, closeTo(16 / 9, .01));
+    expect(tester.getSize(frame).width, 304);
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets('cover remove button hides after two seconds and tap reveals it',
       (
     tester,
@@ -615,8 +652,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-      'Scribble Valley keeps large popups and sorting with a compact priority button',
+  testWidgets('Scribble Valley reminder and clock share the dialog type scale',
       (tester) async {
     SharedPreferences.setMockInitialValues({
       'checklist.welcome.v1': true,
@@ -649,7 +685,10 @@ void main() {
     final dialog = find.byKey(const ValueKey('checklist-reminder-dialog'));
     final calendar = find.byKey(const ValueKey('checklist-reminder-calendar'));
     expect(tester.widget<AlertDialog>(dialog).scrollable, isTrue);
-    expect(MediaQuery.textScalerOf(tester.element(calendar)).scale(19), 38);
+    final reminderTheme = Theme.of(tester.element(calendar));
+    expect(reminderTheme.dialogTheme.titleTextStyle!.fontSize, 28);
+    expect(reminderTheme.datePickerTheme.dayStyle!.fontSize, 20);
+    expect(MediaQuery.textScalerOf(tester.element(calendar)).scale(20), 20);
     expect(tester.getSize(calendar).height, greaterThan(280));
 
     final timeButton = find.byKey(const ValueKey('checklist-reminder-time'));
@@ -660,8 +699,9 @@ void main() {
     final timePicker = find.byType(TimePickerDialog);
     expect(timePicker, findsOneWidget);
     final timeContext = tester.element(timePicker);
-    expect(MediaQuery.textScalerOf(timeContext).scale(16), 32);
-    expect(TimePickerTheme.of(timeContext).dialTextStyle!.fontSize, 44);
+    expect(MediaQuery.textScalerOf(timeContext).scale(20), 20);
+    expect(TimePickerTheme.of(timeContext).helpTextStyle!.fontSize, 28);
+    expect(TimePickerTheme.of(timeContext).dialTextStyle!.fontSize, 20);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester
@@ -672,8 +712,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('sort checklists'));
     await tester.pumpAndSettle();
-    final sort = tester.widget<Text>(find.text('date · newest')).style!;
-    expect(sort.fontSize, 24);
+    final sortLabel = find.text('date · newest');
+    final sort = DefaultTextStyle.of(tester.element(sortLabel))
+        .style
+        .merge(tester.widget<Text>(sortLabel).style);
+    expect(sort.fontSize, 20);
     expect(sort.fontWeight, FontWeight.w700);
     expect(tester.takeException(), isNull);
   });
@@ -751,6 +794,21 @@ void main() {
         if (theme == 'cyberpunk') {
           expect(frame.shape, isA<BeveledRectangleBorder>());
           expect(frame.shadows, isNotEmpty);
+          final mask = find.byKey(const ValueKey('cyberpunk-cover-mask'));
+          final clip = tester.widget<ClipPath>(mask).clipper!;
+          final bounds = tester.getSize(mask);
+          final path = clip.getClip(bounds);
+          expect(path.contains(Offset(bounds.width - 1, bounds.height - 1)),
+              isFalse);
+          expect(path.contains(Offset(1, bounds.height - 1)), isTrue);
+          expect(
+            tester
+                .widget<DecoratedBox>(
+                  find.byKey(const ValueKey('cyberpunk-cover-overlay')),
+                )
+                .position,
+            DecorationPosition.foreground,
+          );
         }
         if (theme == 'sv') {
           expect((frame.shape as OutlinedBorder).side.width, 3);
@@ -1894,6 +1952,52 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+      'Scribble Valley Notes dialogs share typography and remain scrollable',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'checklist.welcome.v1': true,
+      'checklist.lastSeenVersion.v1': checklistRelease,
+      'checklist.theme.v1': 'sv',
+      'checklist.noteCategories.v1':
+          '[{"id":"ideas","name":"Ideas","colorValue":4278571494}]',
+      'checklist.notes.v1':
+          '[{"id":"note-1","name":"Plan","createdAt":"2026-11-10T10:00:00.000Z","content":"Draft","categoryId":"ideas"}]',
+      'checklist.selectedNote.v1': 'note-1',
+    });
+    tester.view.physicalSize = const Size(360, 610);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const ChecklistApp());
+    await tester.pumpAndSettle();
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('NOTES'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sidebar-create-button')));
+    await tester.pumpAndSettle();
+    final details = find.byKey(const ValueKey('note-details-dialog'));
+    final style = Theme.of(tester.element(details)).dialogTheme;
+    expect(style.titleTextStyle!.fontSize, 28);
+    expect(style.contentTextStyle!.fontSize, 22);
+    expect(tester.widget<AlertDialog>(details).scrollable, isTrue);
+    await tester.tap(find.widgetWithText(TextButton, 'cancel'));
+    await tester.pumpAndSettle();
+
+    final scaffold = tester.state<ScaffoldState>(find.byType(Scaffold));
+    scaffold.closeDrawer();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('change category'));
+    await tester.pumpAndSettle();
+    final category = find.byKey(const ValueKey('category-picker-dialog'));
+    final categoryTheme = Theme.of(tester.element(category));
+    expect(categoryTheme.dialogTheme.titleTextStyle, style.titleTextStyle);
+    expect(categoryTheme.listTileTheme.titleTextStyle!.fontSize, 22);
+    expect(find.descendant(of: category, matching: find.text('Ideas')),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('category settings edit and animate category removal', (
     tester,

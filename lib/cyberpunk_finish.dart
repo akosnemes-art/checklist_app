@@ -7,11 +7,12 @@ Widget _cyberpunkOutline(
   Widget child, {
   ShapeBorder shape = const RoundedRectangleBorder(),
   FocusNode? focus,
+  Color? colour,
 }) {
   if (theme.appearance != AppTheme.cyberpunk) return child;
   return CustomPaint(
     foregroundPainter:
-        _CyberpunkBorderGlow(theme.colorScheme.outline, shape, focus),
+        _CyberpunkBorderGlow(colour ?? theme.colorScheme.outline, shape, focus),
     child: child,
   );
 }
@@ -27,9 +28,8 @@ Widget _cyberpunkPanelGrain(BuildContext context, Widget child) {
           child: RepaintBoundary(
             key: const ValueKey('cyberpunk-panel-grain'),
             child: CustomPaint(
-              painter: _CyberpunkBackgroundGrain(
-                  _CyberpunkFrameScope.of(context),
-                  sweep: false),
+              painter:
+                  _CyberpunkBackgroundGrain(_CyberpunkFrameScope.of(context)),
             ),
           ),
         ),
@@ -123,7 +123,6 @@ class _CyberpunkInkGrain extends InkFeature {
       canvas,
       referenceBox.size,
       frame.value,
-      sweep: false,
     );
   }
 
@@ -450,8 +449,7 @@ class _CyberpunkPopupFrame extends RoundedRectangleBorder {
       canvas.save();
       canvas.clipPath(_outline(opening));
       canvas.translate(opening.left, opening.top);
-      _CyberpunkBackgroundGrain.paintFrame(canvas, opening.size, tick,
-          sweep: false);
+      _CyberpunkBackgroundGrain.paintFrame(canvas, opening.size, tick);
       canvas.restore();
     }
     canvas.save();

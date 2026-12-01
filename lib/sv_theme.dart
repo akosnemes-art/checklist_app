@@ -22,30 +22,93 @@ const _svOchre = Color(0xFFE5A867);
 const _svPaper = Color(0xFFFFECC8);
 const _svCheckPanel = Color(0xFFE7EDBA);
 
-Widget _svPopupTypography(BuildContext context, Widget child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        textScaler: _SvPopupTextScaler(MediaQuery.textScalerOf(context)),
-      ),
-      child: child,
+TextStyle _svMenuStyle(ThemeData theme) =>
+    (theme.textTheme.bodyMedium ?? const TextStyle()).copyWith(
+      fontFamily: _svTextFont,
+      fontFamilyFallback: const [_pastelReadingFont, 'sans-serif'],
+      color: theme.colorScheme.onSurface,
+      fontSize: 20,
+      fontWeight: FontWeight.w700,
+      height: 1.1,
     );
 
-class _SvPopupTextScaler extends TextScaler {
-  const _SvPopupTextScaler(this.system);
+class _SvLiquidProgress extends CustomPainter {
+  const _SvLiquidProgress(this.value);
 
-  final TextScaler system;
-
-  @override
-  double scale(double fontSize) => system.scale(fontSize) * 2;
+  final double value;
+  static const _pixel = 1.5;
 
   @override
-  double get textScaleFactor => scale(14) / 14;
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..isAntiAlias = false;
+    canvas.drawRect(Offset.zero & size, paint..color = _svWood);
+    if (value == 0) return;
+    final head = size.width * value;
+    final phase = (head / _pixel).floor();
+    final fill = Path()
+      ..moveTo(0, 0)
+      ..lineTo(math.max(0, head - (value < 1 ? _pixel * 2 : 0)), 0)
+      ..relativeLineTo(0, _pixel)
+      ..lineTo(head, _pixel)
+      ..lineTo(head, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.save();
+    canvas.clipPath(fill, doAntiAlias: false);
+    canvas.drawPaint(paint..color = const Color(0xFF245A9B));
+    for (var index = phase % 10 - 10; index * _pixel < head; index += 10) {
+      final x = index * _pixel;
+      canvas.drawRect(Rect.fromLTWH(x, 0, _pixel * 4, _pixel),
+          paint..color = const Color(0xFF65C8F6));
+      canvas.drawRect(Rect.fromLTWH(x + _pixel * 3, _pixel, _pixel * 3, _pixel),
+          paint..color = const Color(0xFF398DCE));
+      canvas.drawRect(
+          Rect.fromLTWH(x + _pixel * 5, _pixel * 2, _pixel * 2, _pixel),
+          paint..color = const Color(0xFF8CDBF4));
+    }
+    canvas.restore();
+  }
 
   @override
-  bool operator ==(Object other) =>
-      other is _SvPopupTextScaler && system == other.system;
+  bool shouldRepaint(_SvLiquidProgress oldDelegate) =>
+      oldDelegate.value != value;
+}
 
-  @override
-  int get hashCode => system.hashCode;
+/// Shared text roles for Scribble Valley dialogs, including nested pickers.
+ThemeData _svDialogTheme(ThemeData theme) {
+  final base = theme.textTheme;
+  final text = base.copyWith(
+    titleLarge: base.titleLarge?.copyWith(fontSize: 28),
+    titleMedium: base.titleMedium?.copyWith(fontSize: 22),
+    titleSmall: base.titleSmall?.copyWith(fontSize: 20),
+    bodyLarge: base.bodyLarge?.copyWith(fontSize: 22),
+    bodyMedium: base.bodyMedium?.copyWith(fontSize: 22),
+    bodySmall: base.bodySmall?.copyWith(fontSize: 18),
+    labelLarge: base.labelLarge?.copyWith(fontSize: 20),
+    labelMedium: base.labelMedium?.copyWith(fontSize: 18),
+    labelSmall: base.labelSmall?.copyWith(fontSize: 16),
+  );
+  return theme.copyWith(
+    textTheme: text,
+    dialogTheme: theme.dialogTheme.copyWith(
+      titleTextStyle: text.titleLarge,
+      contentTextStyle: text.bodyMedium,
+    ),
+    listTileTheme: theme.listTileTheme.copyWith(
+      titleTextStyle: text.bodyLarge,
+      subtitleTextStyle: text.bodySmall,
+    ),
+    datePickerTheme: theme.datePickerTheme.copyWith(
+      dayStyle: text.labelLarge,
+      yearStyle: text.labelLarge,
+    ),
+    timePickerTheme: theme.timePickerTheme.copyWith(
+      helpTextStyle: text.titleLarge,
+      dialTextStyle: text.labelLarge,
+      hourMinuteTextStyle: text.titleLarge?.copyWith(fontSize: 38),
+      dayPeriodTextStyle: text.labelLarge,
+    ),
+  );
 }
 
 ThemeData _buildSvTheme(ThemeData light, {required bool notes}) {
@@ -94,6 +157,9 @@ ThemeData _buildSvTheme(ThemeData light, {required bool notes}) {
     popupMenuTheme: base.popupMenuTheme.copyWith(
       shape: frame,
       surfaceTintColor: Colors.transparent,
+      textStyle: _svMenuStyle(base),
+      labelTextStyle: WidgetStatePropertyAll(_svMenuStyle(base)),
+      menuPadding: const EdgeInsets.symmetric(vertical: 4),
     ),
     timePickerTheme: base.timePickerTheme.copyWith(shape: frame),
     tooltipTheme: base.tooltipTheme.copyWith(

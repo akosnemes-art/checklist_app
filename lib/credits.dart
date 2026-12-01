@@ -63,34 +63,42 @@ class _CreditsDialogState extends State<_CreditsDialog> {
   Widget _credit(String role, String name,
       {Map<String, Object> arguments = const {}, Widget? link}) {
     final theme = Theme.of(context);
+    final nameLabel = Text(name,
+        textAlign: TextAlign.center, style: theme.textTheme.titleLarge);
     return Padding(
       padding: const EdgeInsets.only(bottom: 22),
       child: Column(
         children: [
           AppText(role,
               arguments: arguments,
-              style: theme.textTheme.labelMedium,
+              style: theme.appearance == AppTheme.cyberpunk
+                  ? theme.textTheme.labelMedium?.copyWith(color: _brandYellow)
+                  : theme.textTheme.labelMedium,
               textAlign: TextAlign.center),
           const SizedBox(height: 5),
-          Text(name,
-              textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
+          if (theme.isCopper) _CopperGlyph(child: nameLabel) else nameLabel,
           if (link != null) link,
         ],
       ),
     );
   }
 
-  Widget _link(Key key, String label, Uri uri) => TextButton(
-        key: key,
-        style: TextButton.styleFrom(
-          side: BorderSide.none,
-          foregroundColor: _noteLinkColour(Theme.of(context)),
-        ),
-        onPressed: () => widget.onOpenLink(uri),
-        child: AppText(label,
-            textAlign: TextAlign.center,
-            style: const TextStyle(decoration: TextDecoration.underline)),
-      );
+  Widget _link(Key key, String label, Uri uri) {
+    final theme = Theme.of(context);
+    return TextButton(
+      key: key,
+      style: TextButton.styleFrom(
+        side: BorderSide.none,
+        foregroundColor: theme.appearance == AppTheme.cyberpunk
+            ? _cyberpunkRed
+            : _noteLinkColour(theme),
+      ),
+      onPressed: () => widget.onOpenLink(uri),
+      child: AppText(label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(decoration: TextDecoration.underline)),
+    );
+  }
 
   Widget _fontCredit(String theme, String font, String designer) => _credit(
         '{font} font design for {theme}',

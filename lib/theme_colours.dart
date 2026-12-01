@@ -63,6 +63,9 @@ ThemeData _applyThemeColours(
   );
   final scheme = base.colorScheme;
   final input = base.inputDecorationTheme;
+  final popupLabel = appearance == AppTheme.sv && ink != null
+      ? _svMenuStyle(base).copyWith(color: ink)
+      : null;
 
   OutlinedBorder? framed(ShapeBorder? shape) {
     if (shape is _CyberpunkPopupFrame) {
@@ -144,6 +147,9 @@ ThemeData _applyThemeColours(
     popupMenuTheme: base.popupMenuTheme.copyWith(
       color: panel,
       shape: framed(base.popupMenuTheme.shape),
+      textStyle: popupLabel,
+      labelTextStyle:
+          popupLabel == null ? null : WidgetStatePropertyAll(popupLabel),
     ),
   );
 }

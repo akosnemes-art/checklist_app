@@ -83,12 +83,9 @@ void main() {
     expect(sidebarTheme().scaffoldBackgroundColor, const Color(0xFF100D10));
     expect(sidebarTheme().colorScheme.primary, gold);
     expect(backdrop().colors.first, const Color(0xFF24161D));
-    expect(
-        tester
-            .widget<LinearProgressIndicator>(
-                find.byType(LinearProgressIndicator))
-            .color,
-        gold);
+    final dynamic progress =
+        tester.widget<CustomPaint>(_key('copper-checklist-progress')).painter;
+    expect(progress.tint, gold);
     expect(
         tester
             .widget<AnimatedDefaultTextStyle>(_key('checklist-word-style'))

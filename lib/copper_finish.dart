@@ -408,23 +408,67 @@ class _CopperRim extends Border {
   int get hashCode => Object.hash(super.hashCode, tilt);
 }
 
-Widget _copperCheckmark(double size) => ExcludeSemantics(
+Widget _copperCheckmark(double size, {bool polished = false}) =>
+    ExcludeSemantics(
       child: _CopperGlyph(
         shine: true,
+        tint: polished ? const Color(0xFFE59361) : null,
         child: Icon(
           Icons.check_rounded,
           key: const ValueKey('copper-checkmark'),
           color: _copperPalette.checklistAccent,
           size: size,
+          shadows: polished
+              ? const [
+                  Shadow(
+                      color: Color(0x66553122),
+                      offset: Offset(0, 1),
+                      blurRadius: 2)
+                ]
+              : null,
         ),
       ),
     );
 
+class _CopperProgress extends CustomPainter {
+  const _CopperProgress(this.tilt, this.value, this.tint, this.track);
+
+  final Offset tilt;
+  final double value;
+  final Color tint;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    canvas.drawRect(bounds, Paint()..color = track);
+    if (value == 0) return;
+    final fill = Rect.fromLTWH(0, 0, size.width * value, size.height);
+    canvas.drawRect(fill, Paint()..shader = _copperShader(fill, tint, tilt));
+    canvas.drawRect(
+      Rect.fromLTWH(fill.left, fill.top, fill.width, 1),
+      Paint()..color = const Color(0x63FFCC9B),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(fill.left, fill.bottom - 1, fill.width, 1),
+      Paint()..color = const Color(0x9E482318),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CopperProgress oldDelegate) =>
+      tilt != oldDelegate.tilt ||
+      value != oldDelegate.value ||
+      tint != oldDelegate.tint ||
+      track != oldDelegate.track;
+}
+
 class _CopperGlyph extends StatefulWidget {
-  const _CopperGlyph({required this.child, this.shine = false});
+  const _CopperGlyph({required this.child, this.shine = false, this.tint});
 
   final Widget child;
   final bool shine;
+  final Color? tint;
 
   @override
   State<_CopperGlyph> createState() => _CopperGlyphState();
@@ -497,7 +541,9 @@ class _CopperGlyphState extends State<_CopperGlyph>
                       .toList(),
                 ).createShader(bounds)
               : _copperShader(
-                  bounds, _copperPalette.checklistAccent, theme.copperTilt),
+                  bounds,
+                  widget.tint ?? _copperPalette.checklistAccent,
+                  theme.copperTilt),
           child: child,
         );
       },

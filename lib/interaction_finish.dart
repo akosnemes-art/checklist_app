@@ -331,21 +331,27 @@ class _TaskCheckbox extends StatelessWidget {
     }
     if (appearance == AppTheme.pixel) {
       final colour = theme.colorScheme.primary;
+      if (!checked) {
+        return CustomPaint(
+          key: const ValueKey('pixel-empty-checkbox-glow'),
+          painter: _PixelCheckboxHalo(colour),
+          child: box(edge: colour, fill: colour),
+        );
+      }
       return _CheckboxGlow(
         colour: colour,
-        enabled: checked,
+        enabled: true,
         child: Stack(
           alignment: Alignment.center,
           fit: StackFit.expand,
           children: [
             box(fill: colour),
-            if (checked)
-              IgnorePointer(
-                child: Center(
-                  child: _AppIcon(Icons.check_rounded,
-                      size: 15, color: _contrastingInk(colour)),
-                ),
+            IgnorePointer(
+              child: Center(
+                child: _AppIcon(Icons.check_rounded,
+                    size: 15, color: _contrastingInk(colour)),
               ),
+            ),
           ],
         ),
       );
@@ -356,7 +362,8 @@ class _TaskCheckbox extends StatelessWidget {
         children: [
           box(edge: theme.colorScheme.outline, fill: theme.colorScheme.surface),
           if (checked)
-            IgnorePointer(child: Center(child: _copperCheckmark(19))),
+            IgnorePointer(
+                child: Center(child: _copperCheckmark(19, polished: true))),
         ],
       );
     }
@@ -372,6 +379,28 @@ class _TaskCheckbox extends StatelessWidget {
     }
     return box();
   }
+}
+
+class _PixelCheckboxHalo extends CustomPainter {
+  const _PixelCheckboxHalo(this.colour);
+
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(
+      Rect.fromCenter(center: size.center(Offset.zero), width: 17, height: 17),
+      Paint()
+        ..color = colour.withValues(alpha: .42)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.7),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PixelCheckboxHalo oldDelegate) =>
+      colour != oldDelegate.colour;
 }
 
 class _MilkTaskMark extends StatelessWidget {
@@ -444,11 +473,13 @@ class _CheckboxGlow extends StatelessWidget {
     required this.colour,
     required this.enabled,
     required this.child,
+    this.subtle = false,
   });
 
   final Color colour;
   final bool enabled;
   final Widget child;
+  final bool subtle;
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -458,12 +489,15 @@ class _CheckboxGlow extends StatelessWidget {
           if (enabled)
             Center(
               child: SizedBox.square(
-                dimension: 14,
+                dimension: subtle ? 9 : 14,
                 child: DecoratedBox(
-                  key: const ValueKey('task-checkbox-glow'),
+                  key: ValueKey(subtle
+                      ? 'cyberpunk-wordmark-check-glow'
+                      : 'task-checkbox-glow'),
                   decoration: BoxDecoration(boxShadow: [
                     BoxShadow(
-                        color: colour.withValues(alpha: 0.57), blurRadius: 8),
+                        color: colour.withValues(alpha: subtle ? .18 : .57),
+                        blurRadius: subtle ? 4 : 8),
                   ]),
                 ),
               ),

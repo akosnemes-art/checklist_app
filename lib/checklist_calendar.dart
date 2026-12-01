@@ -60,6 +60,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
   late DateTime _today = DateUtils.dateOnly(DateTime.now());
   Timer? _todayTimer;
   late DateTime _anchor = widget.initialDate ?? _today;
+  DateTime? _selectedDay;
   late _CalendarView _view = widget.initialView;
   late bool _pickingYearMonths =
       _view == _CalendarView.year && widget.initialYearMonths;
@@ -133,12 +134,17 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
     return items;
   }
 
-  Future<void> _openDay(DateTime day) async {
+  void _selectDay(DateTime day) {
     setState(() {
       _anchor = day;
       _anchorWeekday = _weekdayOffset(day);
+      _selectedDay = day;
     });
     _rememberPosition();
+  }
+
+  Future<void> _openDay(DateTime day) async {
+    _selectDay(day);
     final items = _items(day);
     final projects = items?.all.toSet() ?? const <ChecklistProject>{};
     final result = await showDialog<_CalendarChoice>(
@@ -339,22 +345,18 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
     final period = _dateFor(index);
     final monthName =
         DateFormat.MMMM(Localizations.localeOf(context).toString());
-    final weekStart = _weekStart(period);
+    if (_view == _CalendarView.week) return _weekBreakdown(_weekStart(period));
 
-    if (_view != _CalendarView.year) {
+    if (_view == _CalendarView.month) {
       final offset =
           DateUtils.firstDayOffset(period.year, period.month, labels);
-      final dates = _view == _CalendarView.week
-          ? [
-              for (var i = 0; i < 7; i++) DateUtils.addDaysToDate(weekStart, i),
-            ]
-          : [
-              for (var i = 0; i < offset; i++) null,
-              for (var i = 1;
-                  i <= DateUtils.getDaysInMonth(period.year, period.month);
-                  i++)
-                DateTime(period.year, period.month, i),
-            ];
+      final dates = [
+        for (var i = 0; i < offset; i++) null,
+        for (var i = 1;
+            i <= DateUtils.getDaysInMonth(period.year, period.month);
+            i++)
+          DateTime(period.year, period.month, i),
+      ];
       final validDates = dates
           .map((date) => date != null &&
                   !date.isBefore(_firstDate) &&
@@ -388,6 +390,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
               : _CalendarCell(
                   day: date,
                   today: date == _today,
+                  selected: date == _selectedDay,
                   items: _items(date),
                   rangeLanes: lanes,
                   onPressed: () => _openDay(date),
@@ -435,6 +438,77 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
       columns: 3,
       gap: Theme.of(context).appearance == AppTheme.pastel ? 6 : 4,
       cells: cells,
+    );
+  }
+
+  Widget _weekBreakdown(DateTime start) {
+    final theme = Theme.of(context);
+    final labels = MaterialLocalizations.of(context);
+    final days = [
+      for (var offset = 0; offset < 7; offset++)
+        DateUtils.addDaysToDate(start, offset),
+    ].where((day) => !day.isBefore(_firstDate) && !day.isAfter(_lastDate));
+    final gap = theme.appearance == AppTheme.pastel ? 6.0 : 4.0;
+    return LayoutBuilder(
+      builder: (context, constraints) => ListView(
+        key: ValueKey('calendar-week-${calendarDateText(start)}'),
+        padding: EdgeInsets.zero,
+        children: [
+          for (final day in days)
+            Padding(
+              padding: EdgeInsets.only(bottom: day == days.last ? 0 : gap),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight:
+                      math.max(50, (constraints.maxHeight - gap * 6) / 7),
+                ),
+                child: _CalendarTile(
+                  key: _calendarDayKey(day),
+                  today: day == _today,
+                  selected: day == _selectedDay,
+                  onTap: () => _openDay(day),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          labels.formatFullDate(day),
+                          key: day == _today
+                              ? const ValueKey('calendar-today-badge')
+                              : null,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: day == _today &&
+                                    theme.appearance == AppTheme.cyberpunk
+                                ? _brandYellow
+                                : null,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (_items(day) case final items?) ...[
+                          for (final entry in items.scheduled)
+                            _CalendarWeekEntry(
+                              entry: entry,
+                              day: day,
+                              onTap: () {
+                                _selectDay(day);
+                                _editEntry(day, entry: entry);
+                              },
+                            ),
+                          for (final project in items.all.toSet())
+                            Text(project.name,
+                                style: theme.textTheme.bodyMedium),
+                          _CalendarMarkers(items),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -592,7 +666,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
                     icon: Icons.chevron_right,
                   ),
                 ]),
-                if (monthView || weekView)
+                if (monthView)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 7),
                     child: Row(children: [
@@ -818,6 +892,110 @@ const _cyberpunkCalendarBevel = BeveledRectangleBorder(
   ),
 );
 
+Key _calendarDayKey(DateTime day) =>
+    ValueKey('calendar-day-${day.year}-${day.month}-${day.day}');
+
+String? _calendarEntryTime(
+    BuildContext context, CalendarEntry entry, DateTime day) {
+  final minutes = entry.minuteOfDay;
+  return minutes == null || day != entry.start
+      ? null
+      : TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60).format(context);
+}
+
+Widget _calendarSelectionWall(BuildContext context, Widget child) => Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Opacity(
+              key: const ValueKey('calendar-selected-laser-wall'),
+              opacity: .15,
+              child: CustomPaint(
+                painter: _CalendarLaserWall(
+                  MediaQuery.disableAnimationsOf(context)
+                      ? _CyberpunkFrameScope.still
+                      : _CyberpunkFrameScope.of(context),
+                ),
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+
+class _CalendarLaserWall extends CustomPainter {
+  _CalendarLaserWall(this.frame) : super(repaint: frame);
+
+  final ValueListenable<int> frame;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final bounds = Offset.zero & size;
+    final paint = Paint()..color = _cyberpunkRed;
+    canvas.drawRect(bounds, paint);
+    final shift = (frame.value % 36) / 3;
+    canvas.save();
+    canvas.clipRect(bounds);
+    paint
+      ..color = const Color(0xFFFFC1C1)
+      ..strokeWidth = 1;
+    for (var y = shift - 12; y < size.height + 8; y += 12) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y - 6), paint);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_CalendarLaserWall oldDelegate) =>
+      oldDelegate.frame != frame;
+}
+
+class _CalendarWeekEntry extends StatelessWidget {
+  const _CalendarWeekEntry(
+      {required this.entry, required this.day, required this.onTap});
+
+  final CalendarEntry entry;
+  final DateTime day;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      key: ValueKey('calendar-week-entry-${entry.id}-${calendarDateText(day)}'),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2, right: 7),
+              child: ColoredBox(
+                color: _calendarEntryColour(theme, entry),
+                child: const SizedBox(width: 3, height: 15),
+              ),
+            ),
+            if (_calendarEntryTime(context, entry, day) case final time?) ...[
+              Text(time, style: theme.textTheme.labelMedium),
+              const SizedBox(width: 7),
+            ],
+            Expanded(
+                child: Text(entry.title,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      decoration:
+                          entry.completed ? TextDecoration.lineThrough : null,
+                    ))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 Color _calendarPriority(ThemeData theme, ChecklistProject project) =>
     _themedImportanceColor(theme, project.importance,
         isPastel: theme.appearance == AppTheme.pastel,
@@ -829,12 +1007,14 @@ class _CalendarTile extends StatelessWidget {
     required this.onTap,
     required this.child,
     this.today = false,
+    this.selected = false,
     this.label,
   });
 
   final VoidCallback onTap;
   final Widget child;
   final bool today;
+  final bool selected;
   final String? label;
 
   @override
@@ -844,28 +1024,43 @@ class _CalendarTile extends StatelessWidget {
     final cyberpunk = theme.appearance == AppTheme.cyberpunk;
     final milk = theme.appearance == AppTheme.pastel;
     final milkRadius = _pastelRadius(theme, scale: 1.15);
+    final selection = switch (theme.appearance) {
+      AppTheme.cyberpunk => _cyberpunkRed,
+      AppTheme.pastel => _pastelLavender,
+      _ => scheme.secondary,
+    };
     final side = BorderSide(
-      color: cyberpunk
-          ? (today ? _cyberpunkRed : _cyberpunkCalendarEdge(theme))
-          : today
-              ? scheme.primary
-              : scheme.outline.withValues(alpha: .5),
-      width: today ? 2 : 1,
+      color: selected
+          ? selection
+          : cyberpunk
+              ? (today ? _brandYellow : _cyberpunkCalendarEdge(theme))
+              : today
+                  ? scheme.primary
+                  : scheme.outline.withValues(alpha: .5),
+      width: cyberpunk
+          ? (today || selected ? 1.25 : 1)
+          : today || selected
+              ? 2
+              : 1,
     );
     final shape = switch (theme.appearance) {
       AppTheme.cyberpunk => _cyberpunkCalendarBevel.copyWith(side: side),
-      AppTheme.sv => _svControlFrame(theme)
-          .copyWith(side: today ? side : _svControlFrame(theme).side),
+      AppTheme.sv => _svControlFrame(theme).copyWith(
+          side: today || selected ? side : _svControlFrame(theme).side),
       AppTheme.pastel => RoundedRectangleBorder(borderRadius: milkRadius),
       _ => _copperFrame(theme, RoundedRectangleBorder(side: side)),
     };
-    final surface = theme.custom(_ThemeColour.panel) ??
+    final panel = theme.custom(_ThemeColour.panel) ??
         (milk && today
             ? Color.lerp(_milkSurface, _pastelLavender, .28)!
             : scheme.surface);
+    final surface = selected && !cyberpunk
+        ? Color.alphaBlend(selection.withValues(alpha: .25), panel)
+        : panel;
     return Semantics(
       label: label,
       button: true,
+      selected: selected,
       onTap: onTap,
       excludeSemantics: label != null,
       child: _pastelPressable(
@@ -877,7 +1072,9 @@ class _CalendarTile extends StatelessWidget {
           child: InkWell(
             customBorder: shape,
             onTap: onTap,
-            child: child,
+            child: selected && cyberpunk
+                ? _calendarSelectionWall(context, child)
+                : child,
           ),
         ),
         colour: surface,
@@ -946,6 +1143,7 @@ class _CalendarCell extends StatelessWidget {
   const _CalendarCell({
     required this.day,
     required this.today,
+    required this.selected,
     required this.items,
     required this.onPressed,
     required this.rangeLanes,
@@ -953,6 +1151,7 @@ class _CalendarCell extends StatelessWidget {
 
   final DateTime day;
   final bool today;
+  final bool selected;
   final _CalendarItems? items;
   final VoidCallback onPressed;
   final int rangeLanes;
@@ -970,11 +1169,14 @@ class _CalendarCell extends StatelessWidget {
         (title: project.name, done: false),
     ];
     final todayInk = theme.appearance == AppTheme.cyberpunk
-        ? _cyberpunkRed
+        ? _brandYellow
         : theme.colorScheme.primary;
+    final outlinedToday =
+        today && selected && theme.appearance == AppTheme.cyberpunk;
     return _CalendarTile(
-      key: ValueKey('calendar-day-${day.year}-${day.month}-${day.day}'),
+      key: _calendarDayKey(day),
       today: today,
+      selected: selected,
       onTap: onPressed,
       label: [
         labels.formatFullDate(day),
@@ -1007,7 +1209,9 @@ class _CalendarCell extends StatelessWidget {
                   child: DecoratedBox(
                     key: today ? const ValueKey('calendar-today-badge') : null,
                     decoration: BoxDecoration(
-                      color: today ? todayInk : null,
+                      color: today && !outlinedToday ? todayInk : null,
+                      border:
+                          outlinedToday ? Border.all(color: todayInk) : null,
                       borderRadius: _pastelRadius(theme),
                     ),
                     child: Padding(
@@ -1015,7 +1219,11 @@ class _CalendarCell extends StatelessWidget {
                       child: Text(
                         labels.formatDecimal(day.day),
                         style: theme.textTheme.titleMedium?.copyWith(
-                          color: today ? _contrastingInk(todayInk) : null,
+                          color: outlinedToday
+                              ? todayInk
+                              : today
+                                  ? _contrastingInk(todayInk)
+                                  : null,
                           fontWeight: FontWeight.w700,
                           fontStyle: theme.appearance == AppTheme.cyberpunk
                               ? FontStyle.italic
@@ -1145,12 +1353,7 @@ class _CalendarDayDialogState extends State<_CalendarDayDialog> {
       context,
       key: const ValueKey('calendar-day-popup'),
       scrollable: true,
-      title: Text(
-        labels.formatFullDate(widget.day),
-        style: theme.appearance == AppTheme.sv
-            ? theme.textTheme.titleLarge?.copyWith(fontSize: 25)
-            : null,
-      ),
+      title: Text(labels.formatFullDate(widget.day)),
       content: project == null && widget.scheduled.isEmpty
           ? null
           : SizedBox(
@@ -1174,7 +1377,17 @@ class _CalendarDayDialogState extends State<_CalendarDayDialog> {
                               ? const TextStyle(
                                   decoration: TextDecoration.lineThrough)
                               : null),
-                      subtitle: AppText(entry.kind.name),
+                      subtitle: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppText(entry.kind.name),
+                          if (_calendarEntryTime(context, entry, widget.day)
+                              case final time?)
+                            Text(time),
+                          if (entry.note.isNotEmpty) Text(entry.note),
+                        ],
+                      ),
                       onTap: () => widget.onEdit(entry),
                     ),
                   if (project != null) ...[
@@ -1186,6 +1399,9 @@ class _CalendarDayDialogState extends State<_CalendarDayDialog> {
                                 onTap: onTap,
                                 key: const ValueKey('calendar-entry-picker'),
                                 isExpanded: true,
+                                style: theme.appearance == AppTheme.sv
+                                    ? _svMenuStyle(theme)
+                                    : null,
                                 value: _selected,
                                 onChanged: (index) {
                                   if (index != null) {

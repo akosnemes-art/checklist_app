@@ -430,6 +430,74 @@ const _hungarian = <String, String>{
 
 const _calendarTranslations =
     <String, (String, String, String, String, String)>{
+  'Calendar days highlight by theme, with a vertical week view, entry notes and optional alarms.':
+      (
+    'A naptár témához illő kiemelést, függőleges heti nézetet, jegyzeteket és választható riasztásokat kapott.',
+    'Le calendrier affiche des jours mis en valeur selon le thème, une semaine verticale, des notes et des alarmes facultatives.',
+    'Kalendář má zvýraznění podle motivu, svislý týdenní přehled, poznámky a volitelné budíky.',
+    'Der Kalender bietet farblich passende Tagesmarkierungen, eine vertikale Wochenansicht, Notizen und optionale Alarme.',
+    '日历新增主题高亮、纵向周视图、条目备注和可选闹钟。',
+  ),
+  'note': ('jegyzet', 'note', 'poznámka', 'Notiz', '备注'),
+  'set time': (
+    'idő beállítása',
+    'régler l’heure',
+    'nastavit čas',
+    'Uhrzeit einstellen',
+    '设置时间'
+  ),
+  'clear time': (
+    'idő törlése',
+    'effacer l’heure',
+    'smazat čas',
+    'Uhrzeit löschen',
+    '清除时间'
+  ),
+  'alarm': ('riasztás', 'alarme', 'budík', 'Alarm', '闹钟'),
+  'Choose an alarm time in the future.': (
+    'Válassz jövőbeli időpontot a riasztáshoz.',
+    'Choisissez une heure d’alarme à venir.',
+    'Zvolte čas budíku v budoucnosti.',
+    'Wähle eine Uhrzeit für den Alarm in der Zukunft.',
+    '请选择未来的闹钟时间。',
+  ),
+  'Alarm saved. Allow exact alarms in Android Settings to schedule it.': (
+    'A riasztást elmentettük. Engedélyezd a pontos riasztásokat az Android-beállításokban.',
+    'Alarme enregistrée. Autorisez les alarmes exactes dans les paramètres Android.',
+    'Budík byl uložen. Povolte přesné budíky v nastavení Androidu.',
+    'Alarm gespeichert. Erlaube genaue Alarme in den Android-Einstellungen.',
+    '闹钟已保存。请在 Android 设置中允许精确闹钟。',
+  ),
+  'Alarm saved, but Android could not schedule it.': (
+    'A riasztást elmentettük, de az Android nem tudta ütemezni.',
+    'Alarme enregistrée. Android n’a pas pu la programmer.',
+    'Budík byl uložen, ale Android jej nemohl naplánovat.',
+    'Alarm gespeichert. Android konnte ihn nicht planen.',
+    '闹钟已保存，但 Android 无法安排响铃。',
+  ),
+  'Refined Cyberpunk, Pixel, Copper and Scribble Valley, and added the version to About.':
+      (
+    'Finomodott a Cyberpunk, a Pixel, a Copper és a Scribble Valley, és a verziószám bekerült a névjegybe.',
+    'Les thèmes Cyberpunk, Pixel, Copper et Scribble Valley ont été affinés, et la version figure dans À propos.',
+    'Motivy Cyberpunk, Pixel, Copper a Scribble Valley byly upraveny a verze je uvedena v sekci O aplikaci.',
+    'Cyberpunk, Pixel, Copper und Scribble Valley wurden überarbeitet. Unter Info steht jetzt die Version.',
+    '优化了 Cyberpunk、Pixel、Copper 和 Scribble Valley 主题，并在“关于”中添加了版本号。',
+  ),
+  'Added a red Meltdown backdrop and refined Cyberpunk and Pixel controls.': (
+    'Piros Meltdown háttéranimáció került az alkalmazásba, és finomodtak a Cyberpunk és Pixel vezérlői.',
+    'Ajout d’un fond Meltdown rouge et amélioration des commandes de Cyberpunk et Pixel.',
+    'Přibylo červené pozadí Meltdown a upravily se ovládací prvky motivů Cyberpunk a Pixel.',
+    'Roter Meltdown-Hintergrund und überarbeitete Bedienelemente für Cyberpunk und Pixel.',
+    '新增红色 Meltdown 背景，并优化了 Cyberpunk 和 Pixel 主题的控件。',
+  ),
+  'Unified Scribble Valley dialog text and adjusted Cyberpunk’s hologram and screen glitch.':
+      (
+    'Egységes lett a Scribble Valley ablakainak betűmérete, és finomodott a Cyberpunk hologramja és képernyőeffektusa.',
+    'La typographie des fenêtres de Scribble Valley a été harmonisée, et l’hologramme et le glitch de Cyberpunk ont été ajustés.',
+    'Text v oknech Scribble Valley byl sjednocen a hologram i obrazové rušení Cyberpunku byly upraveny.',
+    'Scribble Valley hat einheitliche Dialogschrift. Cyberpunks Hologramm und Bildstörung wurden angepasst.',
+    '统一了 Scribble Valley 的弹窗文字，并调整了 Cyberpunk 的全息图和屏幕故障效果。',
+  ),
   'Tightened task line spacing and made Scribble Valley’s priority button smaller.':
       (
     'Kisebb lett a feladatok sorköze és a Scribble Valley prioritásgombja.',

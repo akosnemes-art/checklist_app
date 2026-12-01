@@ -7,6 +7,39 @@ const _cyberpunkProgressBlue = Color(0xFF379BFF);
 const _cyberpunkBevel = BeveledRectangleBorder(
   borderRadius: BorderRadius.only(bottomRight: Radius.circular(16)),
 );
+
+class _CyberpunkLinkedNoteIcon extends StatelessWidget {
+  const _CyberpunkLinkedNoteIcon({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const icon = Icon(
+      Icons.sticky_note_2_rounded,
+      size: 20,
+      color: _brandYellow,
+      shadows: [Shadow(color: Color(0x66F3ED23), blurRadius: 4)],
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return icon;
+    final glitch = _CyberpunkFrameScope.maybeOf(context)?.linkedNoteGlitch ??
+        _CyberpunkFrameScope.still;
+    return ValueListenableBuilder<int>(
+      valueListenable: glitch,
+      child: icon,
+      builder: (context, frame, child) => frame == 0
+          ? child!
+          : KeyedSubtree(
+              key: const ValueKey('linked-note-glitch'),
+              child: _markGlitchFrame(
+                child!,
+                frame / (_linkedNoteGlitchFrames + 1),
+                strong: false,
+                animating: true,
+              ),
+            ),
+    );
+  }
+}
+
 const _cyberpunkPalette = _ModernPalette(
   background: Color(0xFF0A090D),
   panel: Color(0xFF120F17),
@@ -142,12 +175,16 @@ class _CyberpunkButtonGlitch extends StatefulWidget {
     required this.hovered,
     required this.child,
     this.ambient,
+    this.checklistFace,
+    this.notesMode,
   });
 
   final bool enabled;
   final bool hovered;
   final Widget child;
   final bool? ambient;
+  final Color? checklistFace;
+  final bool? notesMode;
 
   @override
   State<_CyberpunkButtonGlitch> createState() => _CyberpunkButtonGlitchState();
@@ -172,13 +209,21 @@ class _CyberpunkButtonGlitchState extends State<_CyberpunkButtonGlitch>
     final tickerEnabled = TickerMode.of(context);
     _motion = tickerEnabled && !MediaQuery.disableAnimationsOf(context);
     _updateAmbient();
+    if (!_motion) _pulse.stop();
   }
 
   @override
   void didUpdateWidget(covariant _CyberpunkButtonGlitch oldWidget) {
     super.didUpdateWidget(oldWidget);
     _updateAmbient();
-    if (widget.hovered && !oldWidget.hovered) _flash();
+    final modeChanged = widget.notesMode != oldWidget.notesMode;
+    if (modeChanged ||
+        (oldWidget.checklistFace != null &&
+            (widget.checklistFace == null ||
+                (!widget.hovered && oldWidget.hovered)))) {
+      _pulse.stop();
+    }
+    if (modeChanged || (widget.hovered && !oldWidget.hovered)) _flash();
   }
 
   void _updateAmbient() {
@@ -206,6 +251,18 @@ class _CyberpunkButtonGlitchState extends State<_CyberpunkButtonGlitch>
 
   void _flash() {
     if (!widget.enabled || !_motion) return;
+    if (widget.checklistFace != null) {
+      _pulse.duration = const Duration(seconds: 4);
+      if (widget.hovered) {
+        if (!_pulse.isAnimating) {
+          _pulse.value = 0;
+          _pulse.repeat();
+        }
+      } else {
+        _pulse.forward(from: 0);
+      }
+      return;
+    }
     _pulse.duration =
         Duration(milliseconds: widget.ambient == null ? 280 : 620);
     _pulse.forward(from: 0);
@@ -230,6 +287,14 @@ class _CyberpunkButtonGlitchState extends State<_CyberpunkButtonGlitch>
         builder: (context, child) {
           final step = (_pulse.value * 9).floor();
           final active = _pulse.isAnimating && _motion;
+          final checklistFace = widget.checklistFace;
+          if (checklistFace != null) {
+            return _CyberpunkChecklistSlices(
+              progress: active ? _pulse.value : 1,
+              face: checklistFace,
+              child: child!,
+            );
+          }
           // Short, displaced frames evoke a signal glitch without looping.
           const offsets = [2.0, -2.5, 1.0, 0.0, 2.5, -1.5, 0.5, -0.5, 0.0];
           final dx = active ? offsets[math.min(step, offsets.length - 1)] : 0.0;
@@ -252,6 +317,125 @@ class _CyberpunkButtonGlitchState extends State<_CyberpunkButtonGlitch>
       ),
     );
   }
+}
+
+// alddesign's cyber-button clips and shimmies a second face over the button.
+// The face keeps CHECKLIST's own shape, colour and label style.
+class _CyberpunkChecklistSlices extends StatelessWidget {
+  const _CyberpunkChecklistSlices({
+    required this.progress,
+    required this.face,
+    required this.child,
+  });
+
+  final double progress;
+  final Color face;
+  final Widget child;
+
+  static const _hidden = (0.0, 0.0, 0.0, 0.0);
+  static const _full = (.02, .95, .70, .90);
+  static const _bottom = (.78, 1.0, .78, .90);
+  static const _middle = (.44, .54, .54, .54);
+  static const _wide = (.40, .85, .70, .85);
+  static const _narrow = (.63, .80, .70, .80);
+  static const _frames = [
+    (0.0, _full, 0.0),
+    (.02, _bottom, -.05),
+    (.06, _bottom, .05),
+    (.08, _bottom, -.05),
+    (.09, _bottom, 0.0),
+    (.10, _middle, .05),
+    (.13, _middle, 0.0),
+    (.14, _hidden, .05),
+    (.25, _hidden, .05),
+    (.31, _hidden, -.05),
+    (.35, _wide, -.05),
+    (.40, _wide, .05),
+    (.45, _wide, -.05),
+    (.50, _wide, 0.0),
+    (.55, _narrow, .05),
+    (.60, _narrow, 0.0),
+    (.61, _hidden, 0.0),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    if (progress >= _frames.last.$1) return child;
+    final end = _frames.indexWhere((frame) => frame.$1 > progress);
+    final (startTime, start, startShift) = _frames[end - 1];
+    final (endTime, next, nextShift) = _frames[end];
+    if (start == _hidden && next == _hidden) return child;
+    final blend = (progress - startTime) / (endTime - startTime);
+    double lerp(double a, double b) => ui.lerpDouble(a, b, blend)!;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        child,
+        Positioned.fill(
+          key: const ValueKey('cyberpunk-create-ghost'),
+          child: IgnorePointer(
+            child: ExcludeSemantics(
+              child: FractionalTranslation(
+                translation: Offset(lerp(startShift, nextShift), 0),
+                child: ClipPath(
+                  key: const ValueKey('cyberpunk-checklist-glitch-clip'),
+                  clipper: _CyberpunkChecklistGlitchClip(
+                    top: lerp(start.$1, next.$1),
+                    bottom: lerp(start.$2, next.$2),
+                    leftBottom: lerp(start.$3, next.$3),
+                    notch: lerp(start.$4, next.$4),
+                  ),
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: face,
+                      shape: _cyberpunkBevel.copyWith(
+                        side: const BorderSide(color: _brandYellow),
+                      ),
+                    ),
+                    child: child,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CyberpunkChecklistGlitchClip extends CustomClipper<Path> {
+  const _CyberpunkChecklistGlitchClip({
+    required this.top,
+    required this.bottom,
+    required this.leftBottom,
+    required this.notch,
+  });
+
+  final double top;
+  final double bottom;
+  final double leftBottom;
+  final double notch;
+
+  @override
+  Path getClip(Size size) => Path()
+    ..moveTo(0, top * size.height)
+    ..lineTo(size.width, top * size.height)
+    ..lineTo(size.width, bottom * size.height)
+    ..lineTo(.95 * size.width, bottom * size.height)
+    ..lineTo(.95 * size.width, notch * size.height)
+    ..lineTo(.85 * size.width, notch * size.height)
+    ..lineTo(.85 * size.width, bottom * size.height)
+    ..lineTo(.08 * size.width, bottom * size.height)
+    ..lineTo(0, leftBottom * size.height)
+    ..close();
+
+  @override
+  bool shouldReclip(_CyberpunkChecklistGlitchClip oldClipper) =>
+      top != oldClipper.top ||
+      bottom != oldClipper.bottom ||
+      leftBottom != oldClipper.leftBottom ||
+      notch != oldClipper.notch;
 }
 
 class _CyberpunkCreateSlices extends StatelessWidget {

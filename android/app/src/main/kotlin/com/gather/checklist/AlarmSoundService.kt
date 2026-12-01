@@ -15,7 +15,9 @@ import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.os.IBinder
 import android.os.PowerManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
+import java.io.IOException
 import java.util.Locale
 
 class AlarmSoundService : Service() {
@@ -118,10 +120,12 @@ class AlarmSoundService : Service() {
     private fun startAlarmSound() {
         if (player?.isPlaying == true) return
         releasePlayer()
-        val alarmUri = RingtoneManager.getActualDefaultRingtoneUri(
-            this,
-            RingtoneManager.TYPE_ALARM,
-        ) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        val tones = listOfNotNull(
+            RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM),
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+        ).distinct()
         val attributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -131,14 +135,25 @@ class AlarmSoundService : Service() {
             .setAudioAttributes(attributes)
             .build()
             .also(audioManager::requestAudioFocus)
-        player = MediaPlayer().apply {
-            setAudioAttributes(attributes)
-            setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
-            setDataSource(applicationContext, alarmUri)
-            isLooping = true
-            prepare()
-            start()
+        for (tone in tones) {
+            val candidate = MediaPlayer()
+            try {
+                candidate.setAudioAttributes(attributes)
+                candidate.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
+                candidate.setDataSource(applicationContext, tone)
+                candidate.isLooping = true
+                candidate.prepare()
+                candidate.start()
+                player = candidate
+                return
+            } catch (error: IOException) {
+                candidate.release()
+            } catch (error: RuntimeException) {
+                candidate.release()
+            }
         }
+        Log.w("ChecklistAlarm", "No playable system alarm tone.")
+        releasePlayer()
     }
 
     private fun stopAlarm() {

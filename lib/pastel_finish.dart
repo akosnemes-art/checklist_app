@@ -441,9 +441,10 @@ class _PastelFacePainter extends CustomPainter {
       oldDelegate.colour != colour;
 }
 
-Widget _sidebarEntry(ThemeData theme, Widget child, {required bool hasNext}) {
+Widget _sidebarEntry(ThemeData theme, Widget child,
+    {required bool hasNext, double bottomGap = 4}) {
   if (theme.appearance != AppTheme.pastel) {
-    return Padding(padding: const EdgeInsets.only(bottom: 4), child: child);
+    return Padding(padding: EdgeInsets.only(bottom: bottomGap), child: child);
   }
   return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,

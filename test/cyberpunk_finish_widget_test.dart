@@ -112,7 +112,7 @@ void main() {
   });
 
   testWidgets(
-      'Cyberpunk refreshes fine TV noise and sweeps a faint horizontal band',
+      'Cyberpunk refreshes fine TV noise while the sidebar grain stays still',
       (tester) async {
     await _openApp(tester, 'cyberpunk');
     final finish = _key('cyberpunk-surface-finish');
@@ -155,18 +155,6 @@ void main() {
         orderedEquals(sidebarInitial.buffer.asUint8List()));
     expect((await _pixels(tester, surface)).buffer.asUint8List(),
         orderedEquals(first.buffer.asUint8List()));
-
-    final layer = tester.widget<RepaintBoundary>(grain).child! as CustomPaint;
-    final dynamic noise = layer.painter!;
-    final int tick = noise.frame.value;
-    await tester.pump(Duration(milliseconds: ((70 - tick) % 1440) * 40));
-    final sweep = await _pixels(tester, grain);
-    final size = tester.getSize(grain);
-    final centre = size.height ~/ 2;
-    int bandAlpha(int y) =>
-        List.generate(width, (x) => sweep.getUint8((y * width + x) * 4 + 3))
-            .reduce((a, b) => a + b);
-    expect(bandAlpha(centre), greaterThan(bandAlpha(centre - 12)));
 
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     tester.platformDispatcher.accessibilityFeaturesTestValue =

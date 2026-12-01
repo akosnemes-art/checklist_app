@@ -180,7 +180,7 @@ void main() {
     expect(signals().shouldRepaint(original), isTrue);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets('Cyberpunk has blue frames and half-opacity task dividers',
+  testWidgets('Cyberpunk keeps blue frames around the yellow create button',
       (tester) async {
     await _load(tester, 'cyberpunk');
     const blue = Color(0xFF379BFF);
@@ -194,7 +194,7 @@ void main() {
     expect(reminder.style!.side!.resolve({})!.color, blue);
     await _tap(tester, find.byTooltip('open menu'));
     final create = tester.widget<FilledButton>(_key('sidebar-create-button'));
-    expect(create.style!.side!.resolve({})!.color, blue);
+    expect(create.style!.side!.resolve({})!.color, const Color(0xFFF3ED23));
     await _tap(tester, _key('sidebar-create-button'));
     final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
     expect((dialog.shape! as OutlinedBorder).side.color, blue);
@@ -397,7 +397,7 @@ void main() {
     await _tap(tester, _key('checklist-reminder-button'));
     final dateCalendar = _key('checklist-reminder-calendar');
     final day = find.descendant(of: dateCalendar, matching: find.text('15'));
-    expect(tester.widget<Text>(day).style!.fontSize, 19);
+    expect(tester.widget<Text>(day).style!.fontSize, 20);
     final popup = tester.widget<AlertDialog>(_key('checklist-reminder-dialog'));
     expect(popup.shape, theme.dialogTheme.shape);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
@@ -658,13 +658,25 @@ void main() {
         }
 
         expect(glyphColour(Icons.label_outline_rounded), categoryInk);
-        expect(glyphColour(Icons.add_rounded), categoryInk);
-        final bold =
-            _key('pixel-note-glyph-${Icons.format_bold_rounded.codePoint}');
-        final idle = tester.widget<CustomPaint>(bold).painter!;
-        await _tap(tester, _key('note-format-bold'));
-        expect(tester.widget<CustomPaint>(bold).painter!.shouldRepaint(idle),
-            isTrue);
+        const green = Color(0xFFA9FF42);
+        const blue = Color(0xFF5A9BFF);
+        expect(glyphColour(Icons.add_rounded), green);
+        for (final (format, icon) in [
+          ('bold', Icons.format_bold_rounded),
+          ('italic', Icons.format_italic_rounded),
+          ('underline', Icons.format_underlined_rounded),
+        ]) {
+          final button = _key('note-format-$format');
+          final glyph = _key('pixel-note-glyph-${icon.codePoint}');
+          expect(glyphColour(icon), green);
+          await _tap(tester, button);
+          expect(glyphColour(icon), blue);
+          final dynamic painter = tester.widget<CustomPaint>(glyph).painter;
+          expect(painter.glow, isTrue);
+          expect(painter.active, isTrue);
+          await _tap(tester, button);
+          expect(glyphColour(icon), green);
+        }
       } else if (appearance == 'pastel') {
         for (final button in [
           find.byTooltip('change category'),

@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 
 data class ChecklistReminder(
     val id: String,
@@ -17,9 +18,15 @@ object ReminderScheduler {
     private const val TIME_PREFIX = "time:"
     private const val TITLE_PREFIX = "title:"
 
-    fun sync(context: Context, reminders: List<ChecklistReminder>) {
+    fun canSchedule(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
+
+    fun sync(context: Context, reminders: List<ChecklistReminder>): Boolean {
         val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val incomingIds = reminders.mapTo(mutableSetOf()) { it.id }
+        val now = System.currentTimeMillis()
+        val upcoming = reminders.filter { it.timeMillis > now }
+        val incomingIds = upcoming.mapTo(mutableSetOf()) { it.id }
         val storedIds = preferences.all.keys
             .filter { it.startsWith(TIME_PREFIX) }
             .map { it.removePrefix(TIME_PREFIX) }
@@ -27,13 +34,19 @@ object ReminderScheduler {
         for (id in storedIds) {
             if (id !in incomingIds) cancel(context, id)
         }
-        for (reminder in reminders) {
-            if (reminder.timeMillis > System.currentTimeMillis()) {
-                schedule(context, reminder)
-            } else {
-                cancel(context, reminder.id)
-            }
+        val canSchedule = canSchedule(context)
+        val editor = preferences.edit()
+        for (reminder in upcoming) {
+            editor.putLong("$TIME_PREFIX${reminder.id}", reminder.timeMillis)
+            editor.putString("$TITLE_PREFIX${reminder.id}", reminder.title)
         }
+        // Keep alarms available to the boot and permission receivers even
+        // when Android requires the user to grant access first.
+        editor.apply()
+        if (canSchedule) {
+            for (reminder in upcoming) schedule(context, reminder)
+        }
+        return canSchedule || upcoming.isEmpty()
     }
 
     fun restore(context: Context) {
@@ -62,11 +75,6 @@ object ReminderScheduler {
             AlarmManager.AlarmClockInfo(reminder.timeMillis, showIntent),
             alarmIntent,
         )
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putLong("$TIME_PREFIX${reminder.id}", reminder.timeMillis)
-            .putString("$TITLE_PREFIX${reminder.id}", reminder.title)
-            .apply()
     }
 
     private fun cancel(context: Context, id: String) {

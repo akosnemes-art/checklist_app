@@ -14,7 +14,7 @@ regression test for every approved visual or interaction change.
 ## Product identity and release policy
 
 - Product name: **CHECKLIST**.
-- Current source version: **0.6.2** (Dart version `0.6.2`). The Flutter build number may increase for
+- Current source version: **0.6.3** (Dart version `0.6.3`). The Flutter build number may increase for
   rebuilt APKs, but the public version must not change without explicit user
   approval.
 - Android application ID: `com.gather.checklist`.
@@ -78,8 +78,11 @@ These details have already been approved and must not change incidentally:
   Category colour does not recolour the note body text.
 - White frames are intentional around the create-note button, filter/sort
   button, and category selector outside Blue milk. Cyberpunk's general UI borders, including
-  the sidebar create buttons, use electric blue (`#379BFF`) with a faint
-  glow by default.
+  the sidebar new-note button, use electric blue (`#379BFF`) with a faint
+  glow by default. Its new-checklist button has a 1 dp brand-yellow frame.
+  Its sidebar wordmark checkmark has a faint red halo. Switching workspaces
+  briefly lights both words and glitches the create button for the workspace
+  that opens.
 - Three-dot settings buttons are vertical. The calendar file menu uses the
   same 44 dp tap target and 21 dp icon size as its navigation and view buttons.
   Blue milk uses two-thirds-width visual faces for Back and the file menu.
@@ -173,13 +176,16 @@ rely on the palette positions.
   as it opens. Calendar days use thin cut-corner square outlines. A selected
   day fills, flashes yellow briefly, then settles into a red glow. Reduced
   motion shows the selected state immediately.
-- On Android, a saved future reminder is scheduled as an exact system alarm.
+- On Android, a saved future checklist reminder or enabled calendar alarm
+  is scheduled as an exact system alarm.
   It sounds the device alarm tone even when the Flutter UI is not open, shows
   an ongoing alarm notification with a stop action, and is restored after a
   device restart.
 - Scribble Valley uses a taller reminder dialog with larger date cells and a
   scrollable body. The reminder dialog keeps `cancel`, `remove`, and `save` on one horizontal
   row. The removal label is `remove`, not `remove reminder`.
+- Pixel's reminder adds a 10 dp gap below the month controls and uses
+  40 dp-wide month arrows side by side.
 - Checklist rows with reminders show a small bell beside the checklist name.
   The bell is centred beside and close to the settings dots. Upcoming reminder
   bells are white; bells for past reminders are grey.
@@ -191,7 +197,8 @@ rely on the palette positions.
   between rear and front cameras when both are available and displays detected
   written links and QR links offline.
 - Saved cover photos have a frame that matches the active theme. The image
-  stays 16:9 inside the frame.
+  stays 16:9 inside the frame. Cyberpunk clips it to the lower-right bevel
+  and paints the frame over the photo.
 - The cover-image remove X is shown for two seconds, then fades out. Tapping
   the cover reveals it again for another two seconds before the next fade.
 - Task-entry settings use an unframed vertical ellipsis centred vertically
@@ -207,8 +214,11 @@ rely on the palette positions.
   left-aligned checkbox. Linked and unlinked task checkboxes use the same fixed
   leading-column width and align with the top of the task text. Cyberpunk
   uses a thin stroke for task ticks and the wordmark checkmark. The icon is yellow in Boi and
-  blue in Pencil and Blue milk. Tapping it changes it to purple before opening
-  the linked note in a scrollable popup that renders the note's formatting.
+  blue in Pencil and Blue milk. Tapping it opens the linked note in a
+  scrollable popup that renders its formatting. Boi, Pencil and Blue milk
+  show a purple tap cue.
+  Cyberpunk uses the same yellow sticky-note glyph in the task and popup,
+  with a subtle ambient glitch every 30 to 120 seconds.
   Links in the popup are clickable. The `+ note` chooser shows formatted
   previews of the existing notes.
   The task text wraps within the remaining row width and retains its
@@ -228,7 +238,10 @@ rely on the palette positions.
   a lavender gradient and dark checkmark when checked. Task cards stay neutral
   and use 16 dp spacing. Blue milk inputs use a visible lavender focus marker.
   Cyberpunk priority buttons and menu markers glow in their priority colours.
-  Pixel's progress fill and task and workspace checkmarks glow. Cyberpunk
+  Pixel's progress fill, unchecked green checkbox frames, and task and
+  workspace checkmarks glow. Copper uses polished copper task ticks and a
+  metallic progress fill. Scribble Valley has a brown track and stepped blue
+  water that flows right as tasks are completed. Cyberpunk
   task dividers use the current border colour at 50% opacity.
 - The Checklist header uses 11 px of top padding inside the safe area. Its
   vertical gaps to the date, reminder, progress, and cover use compact spacing.
@@ -252,25 +265,32 @@ rely on the palette positions.
   Its calendar button selects week, month, years, or today. The vertical
   three-dot file menu and arrows use the same icon size as the view button.
   Scribble Valley uses matching brown faces on its calendar controls. Pixel
-  uses green, glowing calendar icons. Month and week fit every day in the viewport. A
+  uses green, glowing calendar icons. A month fits every day in the
+  viewport. A week is a scrollable stack of seven full-width days with
+  wrapping titles and tappable entries. A
   horizontal drag moves the adjacent page under the finger, and the heading
   follows the page that occupies most of the viewport. Years are shown in
   groups of twelve. A year opens its month grid, and a month opens its days.
-  Dates and first weekdays follow the selected language. Today has a filled
-  date badge. Tiles retain the active theme, including raised cards in Blue
-  milk and thin yellow angled frames in Cyberpunk.
-- Tasks and events are all-day entries with inclusive start and end dates.
+  Dates and first weekdays follow the selected language. Today and the
+  selected date have distinct theme-specific treatments. Cyberpunk
+  highlights today with a slim yellow frame and uses a red frame with a
+  15%-opacity holographic wall on the selected day. Blue milk has raised cards.
+- Tasks and events have inclusive start and end dates. An entry can include
+  a plain-text note and a local start time. Its alarm is off by default and
+  uses the start date and time when enabled. Completing an entry task
+  cancels its pending alarm. Notes, times and alarm settings are included
+  in calendar exports and full backups. Older entries load as all-day entries.
   Single-day entries use the same start and end date. Users can add them from
   the calendar header or a day preview, and edit, complete tasks, or delete
   entries from the day preview. Everything is stored locally. The calendar
   menu exports a versioned CHECKLIST calendar JSON file and merges imported
   entries and dated checklists by ID after confirmation. Full app backups
-  include calendar entries. The month and week grid shows up to four stacked
+  include calendar entries. The month grid shows up to four stacked
   labelled bars for overlapping multi-day entries. Each bar fills the dates
   it spans and can be tapped to edit it. The editor offers six theme colours
   and six reusable custom slots using hue, saturation, and value controls.
-  Scribble Valley enlarges the calendar editor and its date picker text and
-  uses bold Task and Event labels.
+  Scribble Valley uses its shared dialog type scale in the calendar editor
+  and date picker, with bold Task and Event labels.
   Assigned colours follow the entry in local storage and exports. The editor’s
   palette icon displays a rotating rainbow, with a static rainbow under
   reduced motion. Pixel and Cyberpunk add a glow to the icon.
@@ -321,8 +341,9 @@ rely on the palette positions.
   While editing, taps position the cursor.
 - The note editor has unframed bold, italic, and underline controls. Inactive
   controls are default-note-blue; active controls are brand yellow. Cyberpunk
-  starts with red controls that glitch into yellow on selection, and its note
-  writing frame fades into a glow on focus. Formatting
+  starts with red controls that glitch into yellow on selection. Pixel's
+  formatting controls use neon green and glow default-note-blue when active.
+  Cyberpunk's note writing frame fades into a glow on focus. Formatting
   is rendered directly in the editable text, applies to highlighted text, and
   remains active for newly typed characters until switched off. The three styles
   toggle independently and can be combined. Their controls align on the right
@@ -342,7 +363,7 @@ rely on the palette positions.
   unframed vertical-ellipsis menu offers rename, delete, and category settings.
 - On Android, a `+` button sits between the note category
   and three-dot buttons. Its menu offers `add picture` and `take a photo`.
-  The Pixel `+` matches the category icon colour. Cyberpunk uses a red
+  The Pixel `+` uses the theme's neon green. Cyberpunk uses a red
   `+` and its standard blue border.
   PaddleOCR turns the selected image into editable note text in English or
   Hungarian entirely offline and inserts it at the current editor selection.
@@ -421,9 +442,12 @@ rely on the palette positions.
   and occasional slow grainy CRT distortion across its scanlines. Scribble
   Valley uses original stepped landscape art, warm parchment, wooden panel
   edges, and larger VT323 text with Press Start 2P on the wordmark and
-  formatting buttons. Popup text is twice its base size. The priority
+  formatting buttons. Dialogs share a role-based type scale with 28 dp
+  titles, 22 dp body and input text, 20 dp actions and date cells, and 18 dp
+  secondary text. System text scaling applies once. The priority
   button face is two-thirds of its build 72 scale and has a regular 16 dp
-  label. The priority menu and sidebar sort labels remain larger and bold.
+  label. Dropdown menus share compact, bold 20 dp VT323 labels. Checklist
+  rows in the sidebar have a 2 dp gap with 18 dp titles and 16 dp metadata.
   Checklist date and
   completion text in the workspace keep their previous sizes. The supplied kookaburra sprite crosses the main
   workspace every 30 to 180 seconds, facing the direction of travel. It only
@@ -433,20 +457,26 @@ rely on the palette positions.
   selections migrate to Pixel and saved Glass selections migrate to Pencil.
   Cyberpunk uses coral Checklist and cyan
   Notes accents and Rajdhani headings. A small upright 3D wireframe with
-  glowing red laser edges levitates in the centre of the workspace. It is
-  scaled to one-sixth of the previous projection size and glitches at
-  random intervals of 30 to 180 seconds. A separate digital scan rises
-  through the backdrop with quantized pixel tearing and split colour
-  highlights. Gyroscope input subtly rotates the wireframe. The sidebar
-  uses a stationary backdrop. Its red new-checklist and blue (`#165AC8`)
+  glowing red laser edges levitates in the centre of the workspace at 60%
+  opacity. It morphs between a rectangular box, a triangular prism and a
+  cube at random intervals of 18 to 45 seconds. It is
+  twice its build 73 projection size and glitches at random intervals of
+  30 to 180 seconds. A separate digital scan rises through the backdrop
+  with quantized pixel tearing and split colour highlights at independently
+  randomized intervals of 30 to 120 seconds. Gyroscope input subtly rotates the wireframe. The sidebar
+  uses a stationary backdrop. Red Meltdown V3 layers animate above the
+  hologram in both workspaces at 40% layer opacity, 0.9× speed, 55% effect
+  intensity, 33% glitch intensity, 2× pixel size, 6 dp bloom, 75% fragment density and 29%
+  pixel density. Under reduced motion the backdrop uses a static sample with
+  the pixel and corruption layers hidden. Its red new-checklist and blue (`#165AC8`)
   new-note buttons glitch on touch and at random intervals from 5 to 15
-  seconds while visible. The other
+  seconds while visible. New checklist uses the cyber-button demo's clipped
+  duplicate-face shimmy, which also runs on hover. The other
   Cyberpunk buttons have a 280 ms glitch on touch or hover. Cyberpunk loads
   directly, and all themes use the shared bottom-to-top reveal on selection.
   Cyberpunk backdrop lighting responds to saved HSV theme colours.
   Cyberpunk refreshes low-opacity grain on the workspace, field, calendar, and
-  popup panels from one shared clock. The workspace can sweep a faint tracking
-  band, while the sidebar grain stays stationary. Popup panels use soft
+  popup panels from one shared clock, while the sidebar grain stays stationary. Popup panels use soft
   accent-coloured illumination.
   Its 280 ms dialog
   transition opens a narrow illuminated frame, expands the layered panel, and
@@ -468,13 +498,16 @@ rely on the palette positions.
   validates the file and replaces the starter/local content after explicit
   confirmation. App-private cover image paths are cleared because they are not
   portable between installations.
-- The About page reads `designed by Ákos Nemes` above a theme-coloured
-  `credits` button. The button is brand yellow in Boi. The popup scrolls the
+- The About page reads `designed by Ákos Nemes` above the public version
+  (with a `v` prefix) and a theme-coloured `credits` button. The button
+  is brand yellow in Boi. The popup scrolls the
   credits upwards and includes Ákos Nemes, the CHECKLIST GitHub link above
   his email, Codex AI, and the
   font designers with the font, theme, and a labelled source link.
   It can be scrolled manually and
-  disables automatic movement under reduced motion.
+  disables automatic movement under reduced motion. Cyberpunk credits use
+  red hyperlinks and yellow role descriptions. Copper credits render the
+  names in the metallic copper finish.
 - Both the main workspace and sidebar respond to theme changes.
 - Seven taps on the empty middle area of the Settings row toggle
   the hidden heart animation. Seven taps again stop it.
@@ -625,11 +658,11 @@ deletion must remain restricted to the app-owned support directory.
 
 ## Current verification baseline
 
-- Verified local Android APK: version 0.6.2 internal build `73`.
-- Current source baseline: 174 passing Flutter tests and clean static analysis.
+- Verified local Android APK: version 0.6.3 internal build `77`.
+- Current source baseline: 188 passing Flutter tests and clean static analysis.
   The iPhone target has passed source checks and still needs an Xcode build and
   physical-device verification. The two JVM typography tests and bounded image-input test passed for build 64. The APK includes camera-based cover
-  capture, offline PaddleOCR, exact system-alarm checklist reminders,
+  capture, offline PaddleOCR, exact Android checklist and calendar alarms,
   task-to-note links, tappable Notes hyperlinks, live text and QR link
   detection, and locally rebuilt OpenCV 4.5.3 libraries. All packaged
   64-bit ELF load segments and native ZIP entries

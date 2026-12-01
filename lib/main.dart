@@ -44,6 +44,7 @@ part 'pastel_finish.dart';
 part 'milk_time_picker.dart';
 part 'sv_theme.dart';
 part 'cyberpunk_backdrop.dart';
+part 'cyberpunk_meltdown.dart';
 part 'cyberpunk_finish.dart';
 part 'cyberpunk_theme.dart';
 part 'metal_theme.dart';
@@ -90,6 +91,10 @@ const _sidebarContentInsets = EdgeInsets.fromLTRB(18, 0, 14, 0);
 const _settingsResizeDuration = Duration(milliseconds: 380);
 const _sidebarEntryMenuSize = 36.0;
 const _buildChanges = <String>[
+  'Calendar days highlight by theme, with a vertical week view, entry notes and optional alarms.',
+  'Refined Cyberpunk, Pixel, Copper and Scribble Valley, and added the version to About.',
+  'Added a red Meltdown backdrop and refined Cyberpunk and Pixel controls.',
+  'Unified Scribble Valley dialog text and adjusted Cyberpunk’s hologram and screen glitch.',
   'Tightened task line spacing and made Scribble Valley’s priority button smaller.',
   'Refined Cyberpunk’s upright hologram and upward pixel distortion.',
   'Doubled Scribble Valley popup text and made its reminders taller.',
@@ -210,8 +215,12 @@ Future<T?> showDialog<T>({
         : milk
             ? const Duration(milliseconds: 240)
             : _popupDuration,
-    pageBuilder: (dialogContext, animation, secondaryAnimation) =>
-        builder(dialogContext),
+    pageBuilder: (dialogContext, animation, secondaryAnimation) {
+      final theme = Theme.of(dialogContext);
+      return theme.appearance == AppTheme.sv
+          ? Theme(data: _svDialogTheme(theme), child: Builder(builder: builder))
+          : builder(dialogContext);
+    },
     transitionBuilder: (context, animation, secondaryAnimation, child) =>
         FadeTransition(
       opacity: animation.drive(CurveTween(curve: const Interval(0, 0.12))),
@@ -836,7 +845,7 @@ class _ChecklistHomeState extends State<ChecklistHome>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) unawaited(_flushPendingNoteSave());
-    if (Platform.isIOS &&
+    if ((Platform.isIOS || Platform.isAndroid) &&
         state == AppLifecycleState.resumed &&
         !_loading &&
         _loadError == null) {
@@ -974,16 +983,31 @@ class _ChecklistHomeState extends State<ChecklistHome>
 
   Future<void> _syncReminders({bool reportError = false}) async {
     try {
-      await _reminderService.sync(_projects);
+      await _reminderService.sync(
+          _projects, await _store.loadCalendarEntries());
     } on PlatformException catch (error) {
       debugPrint('Could not schedule checklist reminders: ${error.message}');
       if (Platform.isIOS && reportError && mounted) {
         _showMessage(error.code == 'notifications_denied'
             ? 'Reminder saved. Allow notifications in iPhone Settings to receive it.'
             : 'Reminder saved, but the notification could not be scheduled.');
+      } else if (Platform.isAndroid && reportError && mounted) {
+        if (error.code == 'exact_alarms_denied') {
+          _showMessage(
+              'Alarm saved. Allow exact alarms in Android Settings to schedule it.');
+          try {
+            await _reminderService.requestExactAlarmAccess();
+          } on PlatformException {
+            // The reminder can also be enabled from the app's Android settings.
+          }
+        } else {
+          _showMessage('Alarm saved, but Android could not schedule it.');
+        }
       }
     } on MissingPluginException {
       debugPrint('The checklist reminders bridge is unavailable.');
+    } on FormatException catch (error) {
+      debugPrint('Could not read calendar alarms: ${error.message}');
     }
   }
 
@@ -1228,6 +1252,9 @@ class _ChecklistHomeState extends State<ChecklistHome>
     String label,
     TextStyle labelStyle,
   ) {
+    final appearance = Theme.of(context).appearance;
+    final active = (_activeNoteFormats & format.bit) != 0;
+    final pixelInk = active ? _defaultNoteBlue : _pixelPalette.checklistAccent;
     return TextButton(
       key: ValueKey('note-selection-format-${format.name}'),
       onPressed: () {
@@ -1239,13 +1266,18 @@ class _ChecklistHomeState extends State<ChecklistHome>
         padding: const EdgeInsets.symmetric(horizontal: 10),
         shape: const RoundedRectangleBorder(),
         side: BorderSide.none,
-        foregroundColor: Theme.of(context).appearance == AppTheme.cyberpunk
-            ? ((_activeNoteFormats & format.bit) != 0
-                ? _brandYellow
-                : _cyberpunkRed)
-            : null,
+        foregroundColor: switch (appearance) {
+          AppTheme.cyberpunk => active ? _brandYellow : _cyberpunkRed,
+          AppTheme.pixel => pixelInk,
+          _ => null,
+        },
       ),
-      child: Text(label, style: labelStyle),
+      child: Text(label,
+          style: appearance == AppTheme.pixel && active
+              ? labelStyle.copyWith(shadows: const [
+                  Shadow(color: _defaultNoteBlue, blurRadius: 4),
+                ])
+              : labelStyle),
     );
   }
 
@@ -1324,10 +1356,12 @@ class _ChecklistHomeState extends State<ChecklistHome>
     }
     final sv = theme.appearance == AppTheme.sv;
     final palette = _metalPalette;
-    final accent = theme.custom(
-          active ? _ThemeColour.checklistAccent : _ThemeColour.notesAccent,
-        ) ??
-        _modernPalette?.accent(!active);
+    final accent = theme.appearance == AppTheme.pixel
+        ? (active ? _defaultNoteBlue : _pixelPalette.checklistAccent)
+        : theme.custom(
+              active ? _ThemeColour.checklistAccent : _ThemeColour.notesAccent,
+            ) ??
+            _modernPalette?.accent(!active);
     final ink = accent ??
         (pastel
             ? (active ? _pastelPlum : _pastelMutedInk)
@@ -1709,7 +1743,10 @@ class _ChecklistHomeState extends State<ChecklistHome>
             if (mounted) setState(() => _projects.addAll(projects));
             await _syncReminders();
           },
-          saveEntries: _store.saveCalendarEntries,
+          saveEntries: (entries) async {
+            await _store.saveCalendarEntries(entries);
+            await _syncReminders(reportError: true);
+          },
           store: _store,
         ),
       ),
@@ -2579,6 +2616,11 @@ class _ChecklistHomeState extends State<ChecklistHome>
                 arguments: {'name': _designerName},
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
+              const Text(
+                'v$checklistVersion',
+                key: ValueKey('about-version'),
+                style: TextStyle(fontSize: 11),
+              ),
               const SizedBox(height: 6),
               TextButton(
                 key: const ValueKey('about-credits'),
@@ -2847,6 +2889,7 @@ class _ChecklistHomeState extends State<ChecklistHome>
         : sidebarForeground.withValues(alpha: .58);
     final buttonOverride = theme.custom(_ThemeColour.buttons);
     final cyberpunkCreate = widget.appTheme == AppTheme.cyberpunk;
+    final cyberpunkChecklist = cyberpunkCreate && !_showNotes;
     final buttonColour = buttonOverride ??
         (modern == null
             ? null
@@ -2866,12 +2909,6 @@ class _ChecklistHomeState extends State<ChecklistHome>
       onNotesPressed: _openNotes,
       onCalendarPressed: _openCalendar,
     );
-    Widget sortLabel(String label) => AppText(
-          label,
-          style: theme.appearance == AppTheme.sv
-              ? const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)
-              : null,
-        );
     final sortButton = _AppPopupMenuButton<ProjectSort>(
       popUpAnimationStyle: _cyberpunkMenuMotion(context),
       tooltip: localizeText(context, 'sort checklists'),
@@ -2883,25 +2920,25 @@ class _ChecklistHomeState extends State<ChecklistHome>
               context,
               value: ProjectSort.newest,
               checked: _sort == ProjectSort.newest,
-              child: sortLabel('date · newest'),
+              child: const AppText('date · newest'),
             ),
             _appCheckedMenuItem(
               context,
               value: ProjectSort.oldest,
               checked: _sort == ProjectSort.oldest,
-              child: sortLabel('date · oldest'),
+              child: const AppText('date · oldest'),
             ),
             _appCheckedMenuItem(
               context,
               value: ProjectSort.alphabetical,
               checked: _sort == ProjectSort.alphabetical,
-              child: sortLabel('a–z'),
+              child: const AppText('a–z'),
             ),
             _appCheckedMenuItem(
               context,
               value: ProjectSort.priority,
               checked: _sort == ProjectSort.priority,
-              child: sortLabel('priority · high first'),
+              child: const AppText('priority · high first'),
             ),
           ]),
     );
@@ -2916,25 +2953,25 @@ class _ChecklistHomeState extends State<ChecklistHome>
               context,
               value: NoteSort.newest,
               checked: _noteSort == NoteSort.newest,
-              child: sortLabel('date · newest'),
+              child: const AppText('date · newest'),
             ),
             _appCheckedMenuItem(
               context,
               value: NoteSort.oldest,
               checked: _noteSort == NoteSort.oldest,
-              child: sortLabel('date · oldest'),
+              child: const AppText('date · oldest'),
             ),
             _appCheckedMenuItem(
               context,
               value: NoteSort.alphabetical,
               checked: _noteSort == NoteSort.alphabetical,
-              child: sortLabel('a–z'),
+              child: const AppText('a–z'),
             ),
             _appCheckedMenuItem(
               context,
               value: NoteSort.category,
               checked: _noteSort == NoteSort.category,
-              child: sortLabel('category · a–z'),
+              child: const AppText('category · a–z'),
             ),
           ]),
     );
@@ -2956,7 +2993,11 @@ class _ChecklistHomeState extends State<ChecklistHome>
         foregroundColor: buttonOverride != null || cyberpunkCreate
             ? _contrastingInk(buttonColour)
             : modern?.buttonInk ?? sidebarForeground,
-        side: _surfaceSide(theme, controlFrame, width: cyberpunkCreate ? 1 : 2),
+        side: _surfaceSide(
+          theme,
+          cyberpunkChecklist ? _brandYellow : controlFrame,
+          width: cyberpunkCreate ? 1 : 2,
+        ),
         shape: cyberpunkCreate ? _cyberpunkBevel : null,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       ).copyWith(
@@ -2969,10 +3010,13 @@ class _ChecklistHomeState extends State<ChecklistHome>
                     hovered: states.contains(WidgetState.hovered),
                     ambient: _themeBuild.isCompleted &&
                         (!mobile || _mobileDrawerActive),
+                    checklistFace: cyberpunkChecklist ? buttonColour : null,
+                    notesMode: _showNotes,
                     child: _cyberpunkOutline(
                       theme,
                       child ?? const SizedBox.shrink(),
                       shape: _cyberpunkBevel,
+                      colour: cyberpunkChecklist ? _brandYellow : null,
                     ),
                   ),
                 )
@@ -3207,6 +3251,8 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                 itemBuilder: (context, index) {
                                   final project = projects[index];
                                   final selected = project.id == _selectedId;
+                                  final scribble =
+                                      widget.appTheme == AppTheme.sv;
                                   return _SidebarFadeItem(
                                     key: ValueKey(
                                       'sidebar-project-${project.id}',
@@ -3217,6 +3263,7 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                     child: _sidebarEntry(
                                       theme,
                                       hasNext: index < projects.length - 1,
+                                      bottomGap: scribble ? 2 : 4,
                                       Material(
                                         shape: _pastelShape(theme),
                                         color: selected && !widget.isPastel
@@ -3229,6 +3276,12 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                             : Colors.transparent,
                                         child: ListTile(
                                           dense: true,
+                                          minVerticalPadding:
+                                              scribble ? 1 : null,
+                                          visualDensity: scribble
+                                              ? const VisualDensity(
+                                                  vertical: -2)
+                                              : null,
                                           shape: _pastelShape(theme),
                                           contentPadding:
                                               const EdgeInsets.symmetric(
@@ -3264,10 +3317,9 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                                       TextOverflow.ellipsis,
                                                   style: TextStyle(
                                                     color: sidebarForeground,
-                                                    fontSize: widget.appTheme ==
-                                                            AppTheme.sv
-                                                        ? 16
-                                                        : 13,
+                                                    fontSize:
+                                                        scribble ? 18 : 13,
+                                                    height: scribble ? 1 : null,
                                                     fontWeight: selected
                                                         ? FontWeight.w600
                                                         : FontWeight.w400,
@@ -3287,7 +3339,12 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                             },
                                             style: theme.textTheme.bodySmall
                                                 ?.copyWith(
-                                              color: sidebarMetadata,
+                                              color: scribble
+                                                  ? sidebarForeground
+                                                      .withValues(alpha: .78)
+                                                  : sidebarMetadata,
+                                              fontSize: scribble ? 16 : null,
+                                              height: scribble ? 1 : null,
                                             ),
                                           ),
                                           onTap: () => _selectProject(project),
@@ -3455,7 +3512,7 @@ class _ChecklistHomeState extends State<ChecklistHome>
         (cyberpunk ? theme.colorScheme.outline : null);
     final photoFrame = _borderWhite;
     final photoIconColour = switch (widget.appTheme) {
-      AppTheme.pixel => noteColour,
+      AppTheme.pixel => _pixelPalette.checklistAccent,
       AppTheme.cyberpunk => _cyberpunkRed,
       AppTheme.pastel => _pastelMutedInk,
       AppTheme.sv => _svControlInk(theme),
@@ -4362,7 +4419,7 @@ class _SettingsPressState extends State<_SettingsPress> {
       );
 }
 
-class _BrandWordmark extends StatelessWidget {
+class _BrandWordmark extends StatefulWidget {
   const _BrandWordmark({
     required this.notesActive,
     required this.onChecklistPressed,
@@ -4374,6 +4431,34 @@ class _BrandWordmark extends StatelessWidget {
   final VoidCallback onChecklistPressed;
   final VoidCallback onNotesPressed;
   final VoidCallback onCalendarPressed;
+
+  @override
+  State<_BrandWordmark> createState() => _BrandWordmarkState();
+}
+
+class _BrandWordmarkState extends State<_BrandWordmark>
+    with SingleTickerProviderStateMixin {
+  late final _light = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520),
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(covariant _BrandWordmark oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.notesActive != oldWidget.notesActive &&
+        Theme.of(context).appearance == AppTheme.cyberpunk &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _light.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _light.dispose();
+    super.dispose();
+  }
 
   Widget _modeButton({
     required String label,
@@ -4446,7 +4531,29 @@ class _BrandWordmark extends StatelessWidget {
                 key: textKey,
                 duration: const Duration(milliseconds: 220),
                 style: style,
-                child: AppText(label, maxLines: 1),
+                child: cyberpunk && !MediaQuery.disableAnimationsOf(context)
+                    ? AnimatedBuilder(
+                        animation: _light,
+                        builder: (context, child) {
+                          final strength =
+                              1 - Curves.easeOut.transform(_light.value);
+                          return AppText(
+                            label,
+                            maxLines: 1,
+                            style: TextStyle(
+                                shadows: strength == 0
+                                    ? null
+                                    : [
+                                        Shadow(
+                                          color: checkColor.withValues(
+                                              alpha: .85 * strength),
+                                          blurRadius: 5 + strength * 5,
+                                        ),
+                                      ]),
+                          );
+                        },
+                      )
+                    : AppText(label, maxLines: 1),
               ),
               AnimatedContainer(
                 key: slotKey,
@@ -4492,8 +4599,8 @@ class _BrandWordmark extends StatelessWidget {
       children: [
         _modeButton(
           label: 'CHECKLIST',
-          active: !notesActive,
-          onPressed: onChecklistPressed,
+          active: !widget.notesActive,
+          onPressed: widget.onChecklistPressed,
           textKey: const ValueKey('checklist-word-style'),
           slotKey: const ValueKey('checklist-check-slot'),
           checkColor: theme.custom(_ThemeColour.checklistAccent) ??
@@ -4505,8 +4612,8 @@ class _BrandWordmark extends StatelessWidget {
         const SizedBox(width: 6),
         _modeButton(
           label: 'NOTES',
-          active: notesActive,
-          onPressed: onNotesPressed,
+          active: widget.notesActive,
+          onPressed: widget.onNotesPressed,
           textKey: const ValueKey('notes-word-style'),
           slotKey: const ValueKey('notes-check-slot'),
           checkColor: theme.custom(_ThemeColour.notesAccent) ??
@@ -4546,7 +4653,7 @@ class _BrandWordmark extends StatelessWidget {
               onPressed: () {
                 final scaffold = Scaffold.of(context);
                 if (scaffold.isDrawerOpen) scaffold.closeDrawer();
-                onCalendarPressed();
+                widget.onCalendarPressed();
               },
               icon: theme.isCopper
                   ? const _CopperGlyph(
@@ -4577,6 +4684,7 @@ class _WelcomeDialogState extends State<_WelcomeDialog> {
     return _popupAlert(
       context,
       key: const ValueKey('welcome-dialog'),
+      scrollable: true,
       title: const AppText('welcome to CHECKLIST'),
       content: AnimatedSize(
         duration: const Duration(milliseconds: 220),
@@ -4827,6 +4935,7 @@ class _GlitchCheckmarkState extends State<_GlitchCheckmark>
         ? _CheckboxGlow(
             colour: _cyberpunkRed,
             enabled: true,
+            subtle: true,
             child: _cyberpunkTick(_cyberpunkRed, 21),
           )
         : appearance == AppTheme.copper
@@ -5097,6 +5206,9 @@ class _NoteDetailsDialogState extends State<_NoteDetailsDialog> {
               _AppDropdownGlyph(
                 builder: (icon, onTap) => DropdownButtonFormField<String>(
                   key: const ValueKey('note-category-selector'),
+                  style: base.appearance == AppTheme.sv
+                      ? _svMenuStyle(base)
+                      : null,
                   icon: icon,
                   onTap: onTap,
                   initialValue: _categoryId,
@@ -5501,7 +5613,7 @@ class _CategorySettingsDialog extends StatelessWidget {
 }
 
 Widget _categoryDialogRows(ThemeData theme, List<Widget> rows) =>
-    theme.appearance == AppTheme.pastel
+    theme.appearance == AppTheme.pastel || theme.appearance == AppTheme.sv
         ? Column(mainAxisSize: MainAxisSize.min, children: rows)
         : ListView(shrinkWrap: true, children: rows);
 
@@ -6469,10 +6581,12 @@ class _CoverCropDialogState extends State<_CoverCropDialog> {
         },
       ),
     );
-    if (!milk) return frame;
-    // The scrolling dialog needs a finite intrinsic height before laying out
-    // the interactive preview. Its default horizontal insets total 84 dp.
-    final width = (MediaQuery.sizeOf(context).width - 84).clamp(1.0, 560.0);
+    final scribble = theme.appearance == AppTheme.sv;
+    if (!milk && !scribble) return frame;
+    // Give the preview an intrinsic size inside the scrolling dialog.
+    final horizontalInsets = milk ? 84 : 56;
+    final width =
+        (MediaQuery.sizeOf(context).width - horizontalInsets).clamp(1.0, 560.0);
     return SizedBox(
         width: width, height: width / _coverAspectRatio, child: frame);
   }
@@ -6764,17 +6878,33 @@ class _ChecklistCoverSurround extends StatelessWidget {
         ],
       _ => const <BoxShadow>[],
     };
+    if (appearance == AppTheme.cyberpunk) {
+      return DecoratedBox(
+        key: key,
+        decoration:
+            ShapeDecoration(color: surface, shape: shape, shadows: shadow),
+        child: ClipPath(
+          key: const ValueKey('cyberpunk-cover-mask'),
+          clipper: ShapeBorderClipper(shape: shape),
+          child: DecoratedBox(
+            key: const ValueKey('cyberpunk-cover-overlay'),
+            position: DecorationPosition.foreground,
+            decoration: ShapeDecoration(shape: shape),
+            child: Padding(
+              padding: const EdgeInsets.all(1),
+              child: _cyberpunkPanelGrain(context, child),
+            ),
+          ),
+        ),
+      );
+    }
     return DecoratedBox(
       key: key,
       decoration:
           ShapeDecoration(color: surface, shape: shape, shadows: shadow),
       child: Padding(
-        padding: EdgeInsets.all(switch (appearance) {
-          AppTheme.cyberpunk => 9,
-          AppTheme.sv => 7,
-          _ => 5,
-        }),
-        child: _cyberpunkPanelGrain(context, child),
+        padding: EdgeInsets.all(appearance == AppTheme.sv ? 7 : 5),
+        child: child,
       ),
     );
   }
@@ -6896,11 +7026,15 @@ class _TaskLinkedNoteDialogState extends State<_TaskLinkedNoteDialog> {
       ),
       title: Row(
         children: [
-          _AppIcon(Icons.note_rounded,
-              color: theme.custom(_ThemeColour.notesAccent) ??
-                  palette?.notesAccent ??
-                  modern?.notesAccent ??
-                  _defaultNoteBlue),
+          if (theme.appearance == AppTheme.cyberpunk)
+            const _CyberpunkLinkedNoteIcon(
+                key: ValueKey('linked-note-popup-icon'))
+          else
+            _AppIcon(Icons.note_rounded,
+                color: theme.custom(_ThemeColour.notesAccent) ??
+                    palette?.notesAccent ??
+                    modern?.notesAccent ??
+                    _defaultNoteBlue),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -6998,18 +7132,39 @@ class _AnimatedChecklistProgress extends StatelessWidget {
     final appearance = Theme.of(context).appearance;
     final cyberpunk = appearance == AppTheme.cyberpunk;
     final glow = cyberpunk || appearance == AppTheme.pixel;
+    final reduced = MediaQuery.disableAnimationsOf(context);
     return TweenAnimationBuilder<double>(
       key: const ValueKey('animated-checklist-progress'),
       tween: Tween<double>(begin: 0, end: value),
-      duration: appearance == AppTheme.pastel
-          ? MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 300)
-          : const Duration(milliseconds: 420),
+      duration: switch (appearance) {
+        AppTheme.pastel =>
+          reduced ? Duration.zero : const Duration(milliseconds: 300),
+        AppTheme.sv || AppTheme.copper when reduced => Duration.zero,
+        _ => const Duration(milliseconds: 420),
+      },
       curve: Curves.easeOutCubic,
       builder: (context, animatedValue, child) {
         if (appearance == AppTheme.pastel) {
           return _pastelChecklistProgress(Theme.of(context), animatedValue);
+        }
+        if (appearance == AppTheme.sv || appearance == AppTheme.copper) {
+          final scribble = appearance == AppTheme.sv;
+          return Semantics(
+            value: '${(animatedValue * 100).round()}%',
+            child: SizedBox(
+              height: 5,
+              width: double.infinity,
+              child: CustomPaint(
+                key: ValueKey(scribble
+                    ? 'scribble-liquid-progress'
+                    : 'copper-checklist-progress'),
+                painter: scribble
+                    ? _SvLiquidProgress(animatedValue)
+                    : _CopperProgress(Theme.of(context).copperTilt,
+                        animatedValue, color, backgroundColor),
+              ),
+            ),
+          );
         }
         final bar = LinearProgressIndicator(
           minHeight: 5,
@@ -7102,16 +7257,19 @@ class _LinkedNoteButtonState extends State<_LinkedNoteButton> {
       constraints: const BoxConstraints.tightFor(width: 32, height: 32),
       style: IconButton.styleFrom(side: BorderSide.none),
       onPressed: _open,
-      icon: TweenAnimationBuilder<Color?>(
-        tween: ColorTween(begin: restingColour, end: targetColor),
-        duration: const Duration(milliseconds: 90),
-        builder: (context, color, child) => _AppIcon(
-          Icons.sticky_note_2_rounded,
-          key: ValueKey('task-note-icon-${widget.taskId}'),
-          size: 20,
-          color: color,
-        ),
-      ),
+      icon: theme.appearance == AppTheme.cyberpunk
+          ? _CyberpunkLinkedNoteIcon(
+              key: ValueKey('task-note-icon-${widget.taskId}'))
+          : TweenAnimationBuilder<Color?>(
+              tween: ColorTween(begin: restingColour, end: targetColor),
+              duration: const Duration(milliseconds: 90),
+              builder: (context, color, child) => _AppIcon(
+                Icons.sticky_note_2_rounded,
+                key: ValueKey('task-note-icon-${widget.taskId}'),
+                size: 20,
+                color: color,
+              ),
+            ),
     );
   }
 }
@@ -7391,15 +7549,15 @@ class _ImportanceMenuLabel extends StatelessWidget {
         const SizedBox(width: 8),
         AppText(
           _importanceLabel(importance),
-          style: theme.textTheme.bodyMedium?.copyWith(
-              fontSize: theme.appearance == AppTheme.sv ? 26 : null,
-              fontWeight:
-                  theme.appearance == AppTheme.sv ? FontWeight.w700 : null,
-              color: isPastel
-                  ? _pastelAccentInk(color)
-                  : mediumRim != null
-                      ? _blackMetalMediumLabel
-                      : color),
+          style: (theme.appearance == AppTheme.sv
+                  ? _svMenuStyle(theme)
+                  : theme.textTheme.bodyMedium)
+              ?.copyWith(
+                  color: isPastel
+                      ? _pastelAccentInk(color)
+                      : mediumRim != null
+                          ? _blackMetalMediumLabel
+                          : color),
         ),
       ],
     );

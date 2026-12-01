@@ -17,6 +17,7 @@ import android.net.Uri
 import android.os.Build
 import android.view.RoundedCorner
 import android.os.Bundle
+import android.provider.Settings
 import android.content.pm.PackageManager
 import android.util.Log
 import androidx.core.app.ActivityCompat
@@ -133,6 +134,22 @@ class MainActivity : FlutterActivity(), SensorEventListener {
     }
 
     private fun handleReminderCall(call: MethodCall, result: MethodChannel.Result) {
+        if (call.method == "requestExactAlarmAccess") {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    !ReminderScheduler.canSchedule(this)
+                ) {
+                    startActivity(Intent(
+                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.fromParts("package", packageName, null),
+                    ))
+                }
+                result.success(null)
+            } catch (error: Exception) {
+                result.error("exact_alarm_settings_unavailable", error.message, null)
+            }
+            return
+        }
         if (call.method != "sync") {
             result.notImplemented()
             return
@@ -146,19 +163,28 @@ class MainActivity : FlutterActivity(), SensorEventListener {
                     ?: return@mapNotNull null
                 ChecklistReminder(id = id, title = title, timeMillis = timeMillis)
             } ?: emptyList()
-            ReminderScheduler.sync(applicationContext, reminders)
-            requestNotificationPermissionIfNeeded(reminders.isNotEmpty())
+            if (!ReminderScheduler.sync(applicationContext, reminders)) {
+                result.error("exact_alarms_denied", null, null)
+                return
+            }
+            requestNotificationPermissionIfNeeded(
+                reminders.any { it.timeMillis > System.currentTimeMillis() },
+            )
             result.success(null)
         } catch (error: Exception) {
             result.error("reminder_sync_failed", error.message, error.toString())
         }
     }
 
+    private var requestedAlarmNotifications = false
+
     private fun requestNotificationPermissionIfNeeded(hasReminders: Boolean) {
         if (!hasReminders || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (requestedAlarmNotifications) return
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
         ) return
+        requestedAlarmNotifications = true
         ActivityCompat.requestPermissions(
             this,
             arrayOf(Manifest.permission.POST_NOTIFICATIONS),

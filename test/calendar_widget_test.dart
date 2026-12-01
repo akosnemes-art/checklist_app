@@ -6,6 +6,7 @@ import 'package:checklist_app/models/calendar_backup.dart';
 import 'package:checklist_app/models/calendar_entry.dart';
 import 'package:checklist_app/models/checklist_project.dart';
 import 'package:checklist_app/services/local_store.dart';
+import 'package:checklist_app/services/reminder_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +30,7 @@ Future<void> openCalendar(WidgetTester tester,
     String? view,
     Size? viewport,
     Map<String, int>? colours,
+    DateTime? initialDate,
     bool navigate = true,
     List<CalendarEntry> entries = const []}) async {
   final day = date(5);
@@ -67,6 +69,9 @@ Future<void> openCalendar(WidgetTester tester,
     'checklist.welcome.v1': true,
     'checklist.lastSeenVersion.v1': checklistRelease,
   });
+  if (initialDate != null) {
+    await LocalStore().saveCalendarPosition(initialDate, false);
+  }
   tester.view.physicalSize =
       viewport ?? (mobile ? const Size(380, 760) : const Size(1000, 800));
   tester.view.devicePixelRatio = 1;
@@ -92,6 +97,174 @@ Future<void> openCalendar(WidgetTester tester,
 }
 
 void main() {
+  testWidgets(
+      'Cyberpunk marks today yellow and confines its red wall to selection',
+      (tester) async {
+    await openCalendar(tester, mobile: true, theme: 'cyberpunk');
+    final today = DateUtils.dateOnly(DateTime.now());
+    final first = today.day == 5 ? date(6) : date(5);
+    final second = today.day == 10 ? date(11) : date(10);
+    final wall = key('calendar-selected-laser-wall');
+    BorderSide frame(DateTime day) => (tester
+            .widget<Material>(find.descendant(
+                of: calendarDay(day),
+                matching: find.byWidgetPredicate((widget) =>
+                    widget is Material &&
+                    widget.shape is BeveledRectangleBorder)))
+            .shape! as OutlinedBorder)
+        .side;
+
+    expect(
+        frame(today), const BorderSide(color: Color(0xFFF3ED23), width: 1.25));
+    expect(wall, findsNothing);
+    await tester.tap(calendarDay(first));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: calendarDay(first), matching: wall),
+        findsOneWidget);
+    expect(tester.widget<Opacity>(wall).opacity, .15);
+    expect(frame(first).color, const Color(0xFFFF2349));
+    expect(frame(today).color, const Color(0xFFF3ED23));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(calendarDay(second));
+    await tester.pumpAndSettle();
+    expect(wall, findsOneWidget);
+    expect(find.descendant(of: calendarDay(second), matching: wall),
+        findsOneWidget);
+  });
+
+  testWidgets('week lists full-width days and opens long entries in place',
+      (tester) async {
+    final sunday = DateTime(2026, 12, 6);
+    final monday = DateTime(2026, 12, 7);
+    const title =
+        'Bring the printed drawings, samples, and notes for the meeting';
+    await openCalendar(tester,
+        mobile: true,
+        view: 'week',
+        initialDate: sunday,
+        entries: [
+          CalendarEntry(
+              id: 'long',
+              title: title,
+              kind: CalendarEntryKind.task,
+              start: sunday,
+              end: monday),
+        ]);
+    final first = calendarDay(sunday);
+    final next = calendarDay(monday);
+    expect(tester.getSize(first).width, greaterThan(300));
+    expect(tester.getTopLeft(first).dx, tester.getTopLeft(next).dx);
+    expect(
+        tester.getTopLeft(next).dy, greaterThan(tester.getTopLeft(first).dy));
+    final entry = key('calendar-week-entry-long-2026-12-06');
+    expect(
+        tester
+            .widget<Text>(
+                find.descendant(of: entry, matching: find.text(title)))
+            .maxLines,
+        isNull);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(key('calendar-entry-editor'), findsOneWidget);
+  });
+
+  testWidgets('calendar saves a note and time and can turn its alarm off',
+      (tester) async {
+    final future = DateTime(DateTime.now().year + 1, 1, 12);
+    await openCalendar(tester, mobile: true, initialDate: future);
+    final cell = calendarDay(future);
+    await tester.tap(cell);
+    await tester.pumpAndSettle();
+    await tester.tap(key('calendar-add-from-day'));
+    await tester.pumpAndSettle();
+    await tester.enterText(key('calendar-entry-title'), 'Planning meeting');
+    final note = key('calendar-entry-note');
+    await tester.ensureVisible(note);
+    await tester.enterText(note, 'Bring the outline.');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final alarm = key('calendar-entry-alarm');
+    await tester.ensureVisible(alarm);
+    expect(tester.widget<SwitchListTile>(alarm).value, isFalse);
+    await tester.tap(alarm);
+    await tester.pumpAndSettle();
+    final picker = find.byType(TimePickerDialog);
+    final chosen = tester.widget<TimePickerDialog>(picker).initialTime;
+    await tester.tap(find
+        .text(MaterialLocalizations.of(tester.element(picker)).okButtonLabel));
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(alarm).value, isTrue);
+    await tester.tap(key('calendar-save-entry'));
+    await tester.pumpAndSettle();
+    final store = LocalStore();
+    final saved = (await store.loadCalendarEntries()).single;
+    expect(saved.note, 'Bring the outline.');
+    expect(saved.minuteOfDay, chosen.hour * 60 + chosen.minute);
+    expect(saved.alarmEnabled, isTrue);
+    expect(find.text(saved.note), findsOneWidget);
+    await tester.tap(key('calendar-scheduled-${saved.id}'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(alarm);
+    await tester.tap(alarm);
+    await tester.pumpAndSettle();
+    await tester.tap(key('calendar-save-entry'));
+    await tester.pumpAndSettle();
+    final disabled = (await store.loadCalendarEntries()).single;
+    expect(disabled.alarmEnabled, isFalse);
+    expect(disabled.minuteOfDay, saved.minuteOfDay);
+    expect(disabled.note, saved.note);
+  });
+
+  test(
+      'calendar backups keep notes and timing and alarms share the checklist schedule',
+      () {
+    final day = DateTime(2027, 1, 12);
+    final reminder = ChecklistProject(
+        id: 'same',
+        name: 'Checklist',
+        createdAt: day,
+        reminderAt: DateTime(2027, 1, 12, 8));
+    final alarm = CalendarEntry(
+        id: 'same',
+        title: 'Calendar entry',
+        kind: CalendarEntryKind.event,
+        start: day,
+        end: day.add(const Duration(days: 3)),
+        minuteOfDay: 9 * 60 + 35,
+        alarmEnabled: true,
+        note: 'Bring the notes');
+    final backup =
+        CalendarBackup.decode(CalendarBackup([alarm], [reminder]).encode());
+    expect(backup.entries.single.toJson(), alarm.toJson());
+    final schedule = ReminderService.schedule(backup.projects, backup.entries);
+    expect(schedule.map((alarm) => alarm['id']),
+        ['checklist:same', 'calendar:same']);
+    expect(schedule.last['timeMillis'],
+        DateTime(2027, 1, 12, 9, 35).millisecondsSinceEpoch);
+
+    final old = CalendarEntry.fromJson({
+      ...alarm.toJson(),
+      'minuteOfDay': null,
+      'alarmEnabled': null,
+      'note': null
+    });
+    final done = CalendarEntry(
+        id: 'done',
+        title: 'Done',
+        kind: CalendarEntryKind.task,
+        start: day,
+        end: day,
+        minuteOfDay: 540,
+        alarmEnabled: true,
+        completed: true);
+    expect(old.note, isEmpty);
+    expect(ReminderService.schedule([], [old, done]), isEmpty);
+    expect(
+        () => CalendarEntry.fromJson({...alarm.toJson(), 'minuteOfDay': 1440}),
+        throwsFormatException);
+  });
+
   testWidgets(
       'calendar previews multiple checklists and opens the selected one',
       (tester) async {
@@ -560,27 +733,36 @@ void main() {
     expect(painter.colour, tester.widget<Icon>(pencil).color);
   });
 
-  testWidgets('Scribble Valley editor enlarges dates and bolds Task and Event',
+  testWidgets(
+      'Scribble Valley calendar dialogs share text roles and bold Task and Event',
       (tester) async {
     await openCalendar(tester,
         mobile: true, viewport: const Size(360, 600), theme: 'sv');
     await tester.tap(key('calendar-add-entry'));
     await tester.pumpAndSettle();
 
+    final editor = key('calendar-entry-editor');
+    final editorTheme = Theme.of(tester.element(editor));
+    expect(editorTheme.dialogTheme.titleTextStyle!.fontSize, 28);
+    expect(editorTheme.dialogTheme.contentTextStyle!.fontSize, 22);
     for (final kind in ['task', 'event']) {
       final label = find.descendant(
           of: key('calendar-kind-$kind'), matching: find.text(kind));
       final style = tester.widget<Text>(label).style!;
-      expect(style.fontSize, 24);
+      expect(DefaultTextStyle.of(tester.element(label)).style.fontSize, 20);
       expect(style.fontWeight, FontWeight.w700);
     }
     for (final date in ['start', 'end']) {
-      final tile = tester.widget<ListTile>(key('calendar-$date-date'));
-      expect((tile.subtitle! as Text).style!.fontSize, 24);
+      final subtitle = find.descendant(
+        of: key('calendar-$date-date'),
+        matching: find.byWidgetPredicate(
+            (widget) => widget is Text && widget.data?.contains(',') == true),
+      );
+      expect(DefaultTextStyle.of(tester.element(subtitle)).style.fontSize, 18);
     }
-    expect(
-        tester.widget<TextField>(key('calendar-entry-title')).style!.fontSize,
-        24);
+    final input = find.descendant(
+        of: key('calendar-entry-title'), matching: find.byType(EditableText));
+    expect(tester.widget<EditableText>(input).style.fontSize, 22);
     final end = key('calendar-end-date');
     await tester.ensureVisible(end);
     await tester.pumpAndSettle();
@@ -590,8 +772,11 @@ void main() {
         of: key('themed-picker-input'), matching: find.byType(AlertDialog));
     final day = find.descendant(of: picker, matching: find.text('12'));
     final confirm = find.descendant(of: picker, matching: find.text('OK'));
-    expect(tester.widget<Text>(day).style!.fontSize, 23);
-    expect(tester.widget<Text>(confirm).style!.fontSize, 24);
+    expect(
+        Theme.of(tester.element(picker)).dialogTheme.titleTextStyle!.fontSize,
+        28);
+    expect(tester.widget<Text>(day).style!.fontSize, 20);
+    expect(DefaultTextStyle.of(tester.element(confirm)).style.fontSize, 20);
     await tester.tap(confirm);
     await tester.pumpAndSettle();
     expect(picker, findsNothing);

@@ -4,6 +4,64 @@ const _cyberpunkRed = Color(0xFFFF2349);
 const _cyberpunkCyan = Color(0xFF56F1EA);
 const _cyberpunkFrameInterval = Duration(milliseconds: 40);
 const _wireframeGlitchFrames = 10;
+const _screenGlitchFrames = 180;
+const _shapeMorphFrames = 24;
+const _linkedNoteGlitchFrames = 6;
+
+enum _HologramShape { rectangle, triangle, cube }
+
+typedef _HologramMorph = ({
+  _HologramShape from,
+  _HologramShape to,
+  int start,
+});
+
+const _restingHologram = (
+  from: _HologramShape.rectangle,
+  to: _HologramShape.rectangle,
+  start: 0,
+);
+
+class _CyberpunkGlitch extends ValueNotifier<int> {
+  _CyberpunkGlitch({required this.maxDelay, required this.frames}) : super(0);
+
+  final Duration maxDelay;
+  final int frames;
+  final _random = math.Random();
+  Timer? _next;
+
+  void schedule() {
+    const minimum = Duration(seconds: 30);
+    _next ??= Timer(
+      minimum +
+          Duration(
+              milliseconds: _random.nextInt(
+            (maxDelay - minimum).inMilliseconds + 1,
+          )),
+      () {
+        _next = null;
+        value = 1;
+        schedule();
+      },
+    );
+  }
+
+  void advance() {
+    if (value > 0) value = value == frames ? 0 : value + 1;
+  }
+
+  void stop() {
+    _next?.cancel();
+    _next = null;
+    value = 0;
+  }
+
+  @override
+  void dispose() {
+    _next?.cancel();
+    super.dispose();
+  }
+}
 
 class _CyberpunkFrames extends StatefulWidget {
   const _CyberpunkFrames({required this.enabled, required this.child});
@@ -18,9 +76,21 @@ class _CyberpunkFrames extends StatefulWidget {
 class _CyberpunkFramesState extends State<_CyberpunkFrames> {
   final _frame = ValueNotifier<int>(0);
   final _rotation = ValueNotifier(Offset.zero);
-  final _wireframeGlitch = ValueNotifier(0);
+  final _wireframeGlitch = _CyberpunkGlitch(
+    maxDelay: const Duration(minutes: 3),
+    frames: _wireframeGlitchFrames,
+  );
+  final _screenGlitch = _CyberpunkGlitch(
+    maxDelay: const Duration(minutes: 2),
+    frames: _screenGlitchFrames,
+  );
+  final _linkedNoteGlitch = _CyberpunkGlitch(
+    maxDelay: const Duration(minutes: 2),
+    frames: _linkedNoteGlitchFrames,
+  );
+  final _morph = ValueNotifier<_HologramMorph>(_restingHologram);
   final _random = math.Random();
-  Timer? _nextWireframeGlitch;
+  int? _nextMorph;
   StreamSubscription<GyroscopeEvent>? _gyroscope;
   Timer? _clock;
   late final AppLifecycleListener _lifecycle;
@@ -53,30 +123,32 @@ class _CyberpunkFramesState extends State<_CyberpunkFrames> {
     if (widget.enabled != oldWidget.enabled) _updateClock();
   }
 
-  void _scheduleWireframeGlitch() {
-    _nextWireframeGlitch ??= Timer(
-      Duration(milliseconds: 30000 + _random.nextInt(150001)),
-      () {
-        _nextWireframeGlitch = null;
-        _wireframeGlitch.value = 1;
-        _scheduleWireframeGlitch();
-      },
-    );
+  void _advanceFrame(Timer timer) {
+    _wireframeGlitch.advance();
+    _screenGlitch.advance();
+    _linkedNoteGlitch.advance();
+    _frame.value++;
+    if (_frame.value >= (_nextMorph ??= _morphDeadline())) {
+      final current = _morph.value.to;
+      final alternatives =
+          _HologramShape.values.where((shape) => shape != current).toList();
+      _morph.value = (
+        from: current,
+        to: alternatives[_random.nextInt(alternatives.length)],
+        start: _frame.value,
+      );
+      _nextMorph = _morphDeadline();
+    }
   }
 
-  void _advanceFrame(Timer timer) {
-    final glitch = _wireframeGlitch.value;
-    if (glitch > 0) {
-      _wireframeGlitch.value =
-          glitch == _wireframeGlitchFrames ? 0 : glitch + 1;
-    }
-    _frame.value = (_frame.value + 1) % 1440;
-  }
+  int _morphDeadline() => _frame.value + 450 + _random.nextInt(676);
 
   void _updateClock() {
     if (widget.enabled && _visible && _motion) {
       _clock ??= Timer.periodic(_cyberpunkFrameInterval, _advanceFrame);
-      _scheduleWireframeGlitch();
+      _wireframeGlitch.schedule();
+      _screenGlitch.schedule();
+      _linkedNoteGlitch.schedule();
       if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
         _gyroscope ??= gyroscopeEventStream(
           samplingPeriod: _cyberpunkFrameInterval,
@@ -91,23 +163,25 @@ class _CyberpunkFramesState extends State<_CyberpunkFrames> {
     } else {
       _clock?.cancel();
       _clock = null;
-      _nextWireframeGlitch?.cancel();
-      _nextWireframeGlitch = null;
+      _wireframeGlitch.stop();
+      _screenGlitch.stop();
+      _linkedNoteGlitch.stop();
       _gyroscope?.cancel();
       _gyroscope = null;
       _rotation.value = Offset.zero;
-      _wireframeGlitch.value = 0;
     }
   }
 
   @override
   void dispose() {
     _clock?.cancel();
-    _nextWireframeGlitch?.cancel();
     _gyroscope?.cancel();
     _lifecycle.dispose();
     _rotation.dispose();
     _wireframeGlitch.dispose();
+    _screenGlitch.dispose();
+    _linkedNoteGlitch.dispose();
+    _morph.dispose();
     _frame.dispose();
     super.dispose();
   }
@@ -117,6 +191,9 @@ class _CyberpunkFramesState extends State<_CyberpunkFrames> {
       frame: _frame,
       rotation: _rotation,
       wireframeGlitch: _wireframeGlitch,
+      screenGlitch: _screenGlitch,
+      linkedNoteGlitch: _linkedNoteGlitch,
+      morph: _morph,
       child: widget.child);
 }
 
@@ -125,14 +202,22 @@ class _CyberpunkFrameScope extends InheritedWidget {
     required this.frame,
     required this.rotation,
     required this.wireframeGlitch,
+    required this.screenGlitch,
+    required this.linkedNoteGlitch,
+    required this.morph,
     required super.child,
   });
 
   final ValueListenable<int> frame;
   final ValueListenable<Offset> rotation;
   final ValueListenable<int> wireframeGlitch;
+  final ValueListenable<int> screenGlitch;
+  final ValueListenable<int> linkedNoteGlitch;
+  final ValueListenable<_HologramMorph> morph;
   static const stillRotation = AlwaysStoppedAnimation(Offset.zero);
   static const still = AlwaysStoppedAnimation<int>(0);
+  static const stillMorph =
+      AlwaysStoppedAnimation<_HologramMorph>(_restingHologram);
 
   static ValueListenable<int> of(BuildContext context) =>
       context
@@ -140,23 +225,17 @@ class _CyberpunkFrameScope extends InheritedWidget {
           ?.frame ??
       still;
 
-  static ValueListenable<Offset> rotationOf(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<_CyberpunkFrameScope>()
-          ?.rotation ??
-      stillRotation;
-
-  static ValueListenable<int> wireframeGlitchOf(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<_CyberpunkFrameScope>()
-          ?.wireframeGlitch ??
-      still;
+  static _CyberpunkFrameScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_CyberpunkFrameScope>();
 
   @override
   bool updateShouldNotify(_CyberpunkFrameScope oldWidget) =>
       frame != oldWidget.frame ||
       rotation != oldWidget.rotation ||
-      wireframeGlitch != oldWidget.wireframeGlitch;
+      wireframeGlitch != oldWidget.wireframeGlitch ||
+      screenGlitch != oldWidget.screenGlitch ||
+      linkedNoteGlitch != oldWidget.linkedNoteGlitch ||
+      morph != oldWidget.morph;
 }
 
 class _CyberpunkBackdrop extends StatelessWidget {
@@ -168,7 +247,9 @@ class _CyberpunkBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final frame = _CyberpunkFrameScope.of(context);
-    final motion = !sidebar && !MediaQuery.disableAnimationsOf(context);
+    final effects = sidebar || MediaQuery.disableAnimationsOf(context)
+        ? null
+        : _CyberpunkFrameScope.maybeOf(context);
     final base = theme.scaffoldBackgroundColor;
     final tint = theme.custom(_ThemeColour.checklistAccent);
     final laser =
@@ -183,25 +264,34 @@ class _CyberpunkBackdrop extends StatelessWidget {
             child: CustomPaint(
               painter: _CyberpunkHologram(
                 sidebar ? _CyberpunkFrameScope.still : frame,
-                motion
-                    ? _CyberpunkFrameScope.rotationOf(context)
-                    : _CyberpunkFrameScope.stillRotation,
-                motion
-                    ? _CyberpunkFrameScope.wireframeGlitchOf(context)
-                    : _CyberpunkFrameScope.still,
+                effects?.rotation ?? _CyberpunkFrameScope.stillRotation,
+                effects?.wireframeGlitch ?? _CyberpunkFrameScope.still,
+                effects?.screenGlitch ?? _CyberpunkFrameScope.still,
+                effects?.morph ?? _CyberpunkFrameScope.stillMorph,
                 background: base,
                 laser: laser,
                 sidebar: sidebar,
-                motion: motion,
               ),
             ),
           ),
+          if (!sidebar)
+            RepaintBoundary(
+              key: const ValueKey('cyberpunk-meltdown'),
+              child: Opacity(
+                opacity: .4,
+                child: CustomPaint(
+                  painter: _CyberpunkMeltdown(
+                    effects?.frame ?? _CyberpunkFrameScope.still,
+                    motion: effects != null,
+                  ),
+                ),
+              ),
+            ),
           RepaintBoundary(
             key: const ValueKey('cyberpunk-background-grain'),
             child: CustomPaint(
               painter: _CyberpunkBackgroundGrain(
                 sidebar ? _CyberpunkFrameScope.still : frame,
-                sweep: motion,
               ),
             ),
           ),
@@ -212,11 +302,9 @@ class _CyberpunkBackdrop extends StatelessWidget {
 }
 
 class _CyberpunkBackgroundGrain extends CustomPainter {
-  _CyberpunkBackgroundGrain(this.frame, {this.sweep = true})
-      : super(repaint: frame);
+  _CyberpunkBackgroundGrain(this.frame) : super(repaint: frame);
 
   final ValueListenable<int> frame;
-  final bool sweep;
   static const _stepsPerBlend = 3;
   static final _textures = [8107, 5231, 9619, 4517, 5833, 2939].map((seed) {
     final picture = _CyberpunkFinish.makeGrain(seed);
@@ -232,11 +320,9 @@ class _CyberpunkBackgroundGrain extends CustomPainter {
   }).toList(growable: false);
 
   @override
-  void paint(Canvas canvas, Size size) =>
-      paintFrame(canvas, size, frame.value, sweep: sweep);
+  void paint(Canvas canvas, Size size) => paintFrame(canvas, size, frame.value);
 
-  static void paintFrame(Canvas canvas, Size size, int tick,
-      {required bool sweep}) {
+  static void paintFrame(Canvas canvas, Size size, int tick) {
     final index = (tick ~/ _stepsPerBlend) % _textures.length;
     final blend = (tick % _stepsPerBlend) / _stepsPerBlend;
     final bounds = Offset.zero & size;
@@ -252,51 +338,26 @@ class _CyberpunkBackgroundGrain extends CustomPainter {
           ..color = Colors.white.withValues(alpha: .68 * blend),
       );
     }
-
-    final tracking = ((tick + 188) % 240) / 36;
-    if (tracking < 1 && sweep && size.height > 0) {
-      final strength = math.sin(math.pi * tracking);
-      final y = size.height * tracking;
-      final band = Rect.fromCenter(
-        center: Offset(size.width / 2, y),
-        width: size.width,
-        height: 18,
-      );
-      canvas.save();
-      canvas.clipRect(band);
-      final shift = (tick % 5 - 2) * 2.0;
-      canvas.translate(shift, -2);
-      canvas.drawRect(
-        band.inflate(6),
-        paint
-          ..shader = _textures[(index + 2) % _textures.length]
-          ..color = Colors.white.withValues(alpha: .42 * strength),
-      );
-      canvas.restore();
-      canvas.drawRect(
-        Rect.fromLTWH(0, y.floorToDouble(), size.width, 1),
-        paint
-          ..shader = null
-          ..color = Colors.white.withValues(alpha: .023 * strength),
-      );
-    }
   }
 
   @override
   bool shouldRepaint(_CyberpunkBackgroundGrain oldDelegate) =>
-      oldDelegate.frame != frame || oldDelegate.sweep != sweep;
+      oldDelegate.frame != frame;
 }
 
 class _CyberpunkHologram extends CustomPainter {
   _CyberpunkHologram(
     this.frame,
     this.rotation,
-    this.wireframeGlitch, {
+    this.wireframeGlitch,
+    this.screenGlitch,
+    this.morph, {
     required this.background,
     required this.laser,
     required this.sidebar,
-    required this.motion,
-  }) : super(repaint: Listenable.merge([frame, rotation, wireframeGlitch]));
+  }) : super(
+            repaint: Listenable.merge(
+                [frame, rotation, wireframeGlitch, screenGlitch, morph]));
 
   final ValueListenable<int> frame;
   final ValueListenable<Offset> rotation;
@@ -304,7 +365,9 @@ class _CyberpunkHologram extends CustomPainter {
   final Color background;
   final Color laser;
   final bool sidebar;
-  final bool motion;
+  final ValueListenable<int> screenGlitch;
+  final ValueListenable<_HologramMorph> morph;
+  final double wireframeOpacity = .6;
 
   static const _edges = [
     (0, 1),
@@ -321,7 +384,6 @@ class _CyberpunkHologram extends CustomPainter {
     (3, 7),
   ];
   static const _pixel = 3.0;
-  static const _sweepFrames = 180;
   static final _scanTears = _makeScanTears();
 
   static List<({double x, double y, double width, int rows, int shift})>
@@ -339,7 +401,7 @@ class _CyberpunkHologram extends CustomPainter {
   }
 
   double _wireframeSpan(Size size) =>
-      math.min(size.width * .70, size.height * .60) / 6;
+      math.min(size.width * .70, size.height * .60) / 3;
 
   Offset _wireframeCenter(Size size) =>
       size.center(Offset(0, math.sin(frame.value * math.pi / 72) * 3));
@@ -354,16 +416,37 @@ class _CyberpunkHologram extends CustomPainter {
     final sineYaw = math.sin(yaw);
     final cosinePitch = math.cos(pitch);
     final sinePitch = math.sin(pitch);
+    final pose = morph.value;
+    final progress = Curves.easeInOutCubic.transform(
+      ((frame.value - pose.start) / _shapeMorphFrames).clamp(0, 1).toDouble(),
+    );
     return List.generate(8, (i) {
-      final x = i.isEven ? -.34 : .34;
-      final y = i & 2 == 0 ? -.57 : .57;
-      final z = i & 4 == 0 ? -.21 : .21;
+      final (fromX, fromY, fromZ) = _vertex(pose.from, i);
+      final (toX, toY, toZ) = _vertex(pose.to, i);
+      final x = ui.lerpDouble(fromX, toX, progress)!;
+      final y = ui.lerpDouble(fromY, toY, progress)!;
+      final z = ui.lerpDouble(fromZ, toZ, progress)!;
       final u = x * cosineYaw + z * sineYaw;
       final depth = z * cosineYaw - x * sineYaw;
       final v = y * cosinePitch - depth * sinePitch;
       final perspective = 3.1 / (3.1 + y * sinePitch + depth * cosinePitch);
       return center + Offset(u, v) * (span * perspective);
     });
+  }
+
+  (double, double, double) _vertex(_HologramShape shape, int index) {
+    final side = index.isEven ? -1.0 : 1.0;
+    final top = index & 2 == 0;
+    final depth = index & 4 == 0 ? -1.0 : 1.0;
+    return switch (shape) {
+      _HologramShape.rectangle => (side * .34, top ? -.57 : .57, depth * .21),
+      _HologramShape.triangle => (
+          top ? 0 : side * .47,
+          top ? -.63 : .45,
+          depth * .21
+        ),
+      _HologramShape.cube => (side * .43, top ? -.43 : .43, depth * .43),
+    };
   }
 
   @override
@@ -392,6 +475,13 @@ class _CyberpunkHologram extends CustomPainter {
       width: span * .82,
       height: span * .20,
     );
+    canvas.saveLayer(
+      Rect.fromCenter(
+          center: size.center(Offset.zero),
+          width: span * 2 + 28,
+          height: span * 2 + 28),
+      Paint()..color = Colors.white.withValues(alpha: wireframeOpacity),
+    );
     canvas.drawOval(
       shadow,
       Paint()
@@ -400,7 +490,9 @@ class _CyberpunkHologram extends CustomPainter {
         ).createShader(shadow),
     );
     _paintWireframe(canvas, size);
-    if (motion) _paintScan(canvas, size);
+    canvas.restore();
+    final scan = screenGlitch.value;
+    if (scan > 0) _paintScan(canvas, size, scan - 1);
   }
 
   void _paintWireframe(Canvas canvas, Size size) {
@@ -474,9 +566,8 @@ class _CyberpunkHologram extends CustomPainter {
 
   // Step the scan up a low-resolution grid. Stagger the strip positions and
   // separate their highlights to make the sweep look like a corrupted signal.
-  void _paintScan(Canvas canvas, Size size) {
-    final tick = frame.value % _sweepFrames;
-    final phase = tick / _sweepFrames;
+  void _paintScan(Canvas canvas, Size size, int tick) {
+    final phase = tick / _screenGlitchFrames;
     final strength = math.sin(phase * math.pi);
     final band = _snap(size.height * (1.095 - phase * 1.19));
     final depth = size.height * .16;
@@ -537,5 +628,6 @@ class _CyberpunkHologram extends CustomPainter {
       oldDelegate.background != background ||
       oldDelegate.laser != laser ||
       oldDelegate.sidebar != sidebar ||
-      oldDelegate.motion != motion;
+      oldDelegate.screenGlitch != screenGlitch ||
+      oldDelegate.morph != morph;
 }

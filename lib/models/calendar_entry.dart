@@ -1,6 +1,6 @@
 enum CalendarEntryKind { task, event }
 
-/// An all-day entry with inclusive, local calendar dates.
+/// A calendar entry with inclusive local dates and an optional start time.
 class CalendarEntry {
   const CalendarEntry({
     required this.id,
@@ -10,6 +10,9 @@ class CalendarEntry {
     required this.end,
     this.completed = false,
     this.colour,
+    this.minuteOfDay,
+    this.alarmEnabled = false,
+    this.note = '',
   });
 
   final String id;
@@ -19,6 +22,16 @@ class CalendarEntry {
   final DateTime end;
   final bool completed;
   final int? colour;
+  final int? minuteOfDay;
+  final bool alarmEnabled;
+  final String note;
+
+  DateTime? get alarmAt {
+    final minutes = minuteOfDay;
+    if (!alarmEnabled || completed || minutes == null) return null;
+    return DateTime(
+        start.year, start.month, start.day, minutes ~/ 60, minutes % 60);
+  }
 
   bool overlaps(DateTime first, DateTime last) =>
       !start.isAfter(last) && !end.isBefore(first);
@@ -31,6 +44,9 @@ class CalendarEntry {
         'end': calendarDateText(end),
         if (completed) 'completed': true,
         if (colour != null) 'colour': colour,
+        if (minuteOfDay != null) 'minuteOfDay': minuteOfDay,
+        if (alarmEnabled) 'alarmEnabled': true,
+        if (note.isNotEmpty) 'note': note,
       };
 
   factory CalendarEntry.fromJson(Map<String, dynamic> json) {
@@ -40,6 +56,9 @@ class CalendarEntry {
     final title = json['title'];
     final completed = json['completed'];
     final colour = json['colour'];
+    final minutes = json['minuteOfDay'];
+    final alarm = json['alarmEnabled'];
+    final note = json['note'];
     final kind = switch (json['kind']) {
       'task' => CalendarEntryKind.task,
       'event' => CalendarEntryKind.event,
@@ -55,7 +74,12 @@ class CalendarEntry {
         end.isBefore(start) ||
         (colour != null && !isCalendarColour(colour)) ||
         (completed != null && completed is! bool) ||
-        (completed == true && kind != CalendarEntryKind.task)) {
+        (completed == true && kind != CalendarEntryKind.task) ||
+        (minutes != null &&
+            (minutes is! int || minutes < 0 || minutes >= 1440)) ||
+        (alarm != null && alarm is! bool) ||
+        (alarm == true && minutes == null) ||
+        (note != null && note is! String)) {
       throw const FormatException('Invalid calendar entry.');
     }
     return CalendarEntry(
@@ -66,6 +90,9 @@ class CalendarEntry {
       end: end,
       completed: completed == true,
       colour: colour as int?,
+      minuteOfDay: minutes as int?,
+      alarmEnabled: alarm == true,
+      note: note as String? ?? '',
     );
   }
 }
