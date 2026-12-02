@@ -430,6 +430,21 @@ const _hungarian = <String, String>{
 
 const _calendarTranslations =
     <String, (String, String, String, String, String)>{
+  'donate': ('adományozás', 'faire un don', 'přispět', 'spenden', '捐赠'),
+  'Open Ko-fi in browser': (
+    'Ko-fi megnyitása böngészőben',
+    'Ouvrir Ko-fi dans le navigateur',
+    'Otevřít Ko-fi v prohlížeči',
+    'Ko-fi im Browser öffnen',
+    '在浏览器中打开 Ko-fi',
+  ),
+  'Added a Donate page in Settings with a secure Ko-fi widget.': (
+    'A Beállításokban új Adományozás oldal található, biztonságos Ko-fi modullal.',
+    'Une page de dons avec un module Ko-fi sécurisé a été ajoutée aux paramètres.',
+    'V nastavení přibyla stránka pro dary se zabezpečeným panelem Ko-fi.',
+    'In den Einstellungen gibt es eine Spendenseite mit einem sicheren Ko-fi-Widget.',
+    '设置中新增了捐赠页面，内嵌安全的 Ko-fi 小组件。',
+  ),
   'week {number}': (
     '{number}. hét',
     'semaine {number}',

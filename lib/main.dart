@@ -33,6 +33,7 @@ import 'services/website_previews.dart';
 part 'black_metal_finish.dart';
 part 'appearance_motion.dart';
 part 'credits.dart';
+part 'donation_dialog.dart';
 part 'checklist_calendar.dart';
 part 'calendar_entry_dialog.dart';
 part 'calendar_ranges.dart';
@@ -91,6 +92,7 @@ const _sidebarContentInsets = EdgeInsets.fromLTRB(18, 0, 14, 0);
 const _settingsResizeDuration = Duration(milliseconds: 380);
 const _sidebarEntryMenuSize = 36.0;
 const _buildChanges = <String>[
+  'Added a Donate page in Settings with a secure Ko-fi widget.',
   'Started weekly calendars on Monday and added week numbers to calendars and reminders.',
   'Softened the Cyberpunk backdrop and refined Scribble Valley hills, rows and water.',
   'Calendar days highlight by theme, with a vertical week view, entry notes and optional alarms.',
@@ -2535,6 +2537,16 @@ class _ChecklistHomeState extends State<ChecklistHome>
               label: 'about',
               icon: Icons.info_outline_rounded,
               onTap: () => setState(() => _settingsPage = _SettingsPage.about),
+            ),
+            _settingsOption(
+              key: const ValueKey('settings-donate'),
+              label: 'donate',
+              icon: Icons.volunteer_activism_outlined,
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (context) =>
+                    _DonationDialog(onOpenLink: _openNoteLink),
+              ),
             ),
           ],
         );

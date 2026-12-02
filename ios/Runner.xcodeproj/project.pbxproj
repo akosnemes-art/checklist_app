@@ -19,6 +19,7 @@
 		519BB990302413A000121001 /* PhotoRecognition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519BB989302413A000121001 /* PhotoRecognition.swift */; };
 		519BB990302413A000121002 /* ChecklistReminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519BB989302413A000121002 /* ChecklistReminders.swift */; };
 		519BB990302413A000121003 /* WebsitePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519BB989302413A000121003 /* WebsitePreview.swift */; };
+		519BB992302413A000121003 /* DonationWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519BB991302413A000121003 /* DonationWidget.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -65,6 +66,7 @@
 		519BB989302413A000121001 /* PhotoRecognition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoRecognition.swift; sourceTree = "<group>"; };
 		519BB989302413A000121002 /* ChecklistReminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChecklistReminders.swift; sourceTree = "<group>"; };
 		519BB989302413A000121003 /* WebsitePreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebsitePreview.swift; sourceTree = "<group>"; };
+		519BB991302413A000121003 /* DonationWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DonationWidget.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -131,6 +133,7 @@
 				519BB989302413A000121001 /* PhotoRecognition.swift */,
 				519BB989302413A000121002 /* ChecklistReminders.swift */,
 				519BB989302413A000121003 /* WebsitePreview.swift */,
+				519BB991302413A000121003 /* DonationWidget.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -295,6 +298,7 @@
 				519BB990302413A000121001 /* PhotoRecognition.swift in Sources */,
 				519BB990302413A000121002 /* ChecklistReminders.swift in Sources */,
 				519BB990302413A000121003 /* WebsitePreview.swift in Sources */,
+				519BB992302413A000121003 /* DonationWidget.swift in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

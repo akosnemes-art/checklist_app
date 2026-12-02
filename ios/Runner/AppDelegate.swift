@@ -17,6 +17,10 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ChecklistDonationWidget") {
+      let asset = registrar.lookupKey(forAsset: "assets/donations/ko_fi.html")
+      registrar.register(DonationWidgetFactory(asset: asset), withId: "checklist/donation_widget")
+    }
     let messenger = engineBridge.applicationRegistrar.messenger()
     photoRecognition.register(with: messenger)
     checklistReminders.register(with: messenger)

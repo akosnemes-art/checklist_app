@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://storage.ko-fi.com/cdn/scripts/overlay-widget.js 'sha256-kGzyiCvIqTl4UCulQEm+8i55guMG7uHobamGPdQQ2Ww='; style-src 'unsafe-inline' https://storage.ko-fi.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://storage.ko-fi.com; frame-src about: https://ko-fi.com; base-uri 'none'; form-action 'none'">
+  <title>Ko-fi donations</title>
+  <style>
+    html, body { margin: 0; background: transparent; }
+    html .floatingchat-container-wrap,
+    html .floatingchat-container-wrap-mobi {
+      top: 0;
+      bottom: auto;
+    }
+    html .floating-chat-kofi-popup-iframe,
+    html .floating-chat-kofi-popup-iframe-mobi {
+      top: 70px;
+      bottom: auto;
+      max-width: calc(100vw - 32px);
+      max-height: calc(100vh - 86px);
+    }
+  </style>
+</head>
+<body>
+  <script src="https://storage.ko-fi.com/cdn/scripts/overlay-widget.js"></script>
+  <script>
+    kofiWidgetOverlay.draw('akosnemes', {
+      'type': 'floating-chat',
+      'floating-chat.donateButton.text': 'Support me',
+      'floating-chat.donateButton.background-color': '#5bc0de',
+      'floating-chat.donateButton.text-color': '#323842'
+    });
+  </script>
+</body>
+</html>

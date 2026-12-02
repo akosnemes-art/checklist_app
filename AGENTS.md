@@ -422,8 +422,12 @@ rely on the palette positions.
   raised position. The Blue milk Settings divider extends to both drawer edges
   and uses the same recessed relief as its list dividers. Cyberpunk Settings icons
   are red and glow, with a brighter active state.
-- The main Settings page contains `themes`, `language`, `import / export`, and
-  `about`.
+- The main Settings page contains `themes`, `language`, `import / export`,
+  `about`, and `donate`. `donate` opens a themed Settings window with the
+  author's message above the Ko-fi floating widget for `akosnemes`. It
+  loads the widget on demand over HTTPS, rejects invalid certificates, and
+  offers a direct browser link for completing checkout. The widget has no
+  access to Checklist content or to a native JavaScript bridge.
 - The Themes page replaces the main option text with a fade and offers `Boi`,
   `Pencil`, `Blue milk`, `Copper`, `Black Metal`, `Pixel`, `Cyberpunk`, and `Scribble Valley`.
   Boi is the established dark appearance,
@@ -607,6 +611,8 @@ deletion must remain restricted to the app-owned support directory.
   palette, button glitches, and the animated laser hologram.
 - `lib/cyberpunk_finish.dart`: Cyberpunk grain, soft lighting, and popup frame motion.
 - `lib/credits.dart`: scrolling credits and external links.
+- `lib/donation_dialog.dart` and `assets/donations/ko_fi.html`: the Settings
+  donation window and the Ko-fi widget shared by the Android and iPhone web views.
 - `lib/theme_colours.dart`: role colours, theme overrides, and the HSV editor.
 - `lib/app_localizations.dart` and `lib/app_translations.dart`: interface
   translations and the localized text wrapper.
@@ -667,8 +673,8 @@ deletion must remain restricted to the app-owned support directory.
 
 ## Current verification baseline
 
-- Verified local Android APK: version 0.6.3 internal build `78`.
-- Current source baseline: 193 passing Flutter tests and clean static analysis.
+- Verified local Android APK: version 0.6.3 internal build `79`.
+- Current source baseline: 195 passing Flutter tests and clean static analysis.
   The iPhone target has passed source checks and still needs an Xcode build and
   physical-device verification. The two JVM typography tests and bounded image-input test passed for build 64. The APK includes camera-based cover
   capture, offline PaddleOCR, exact Android checklist and calendar alarms,
