@@ -2,7 +2,7 @@
 
 I made CHECKLIST so I could keep a short to-do list and a longer note together. A task like “call the garage” can have a reminder on the list and a note underneath with the phone number and everything I need to ask. The lists, notes and photos live on your phone. You can use it offline, including reading text from a photo.
 
-**[Download CHECKLIST for Android](https://github.com/akosnemes-art/checklist_app/releases/download/v0.6.3-build79/checklist-0.6.3-build79-android.apk)** · [All releases](https://github.com/akosnemes-art/checklist_app/releases)
+**[Download CHECKLIST for Android](https://github.com/akosnemes-art/checklist_app/releases/download/v0.6.3-build80/checklist-0.6.3-build80-android.apk)** · [All releases](https://github.com/akosnemes-art/checklist_app/releases)
 
 ## Install and update
 

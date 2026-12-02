@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Settings opens the donation message above the Ko-fi widget',
+  testWidgets('Donate centres the framed logo above the website and email',
       (tester) async {
     SharedPreferences.setMockInitialValues({
       'checklist.welcome.v1': true,
@@ -59,14 +59,32 @@ void main() {
     await tester.pumpAndSettle();
 
     final message = keyed('donation-message');
+    final pageFrame = keyed('donation-page-frame');
+    final logoFrame = keyed('donation-logo-frame');
+    final logo = keyed('donation-logo');
+    final browser = keyed('donation-browser');
+    final email = keyed('donation-email');
     final slot = keyed('donation-widget-slot');
     expect(tester.widget<Text>(message).data,
-        "Me and my partner Lydia would love to connect our lives together, but I'm living in England and she lives in Australia. The cheapest visa costs AU\$12000 and we are both poor so if you like the app please consider donating. Thank you kindly!");
-    expect(
-        tester.getBottomLeft(message).dy, lessThan(tester.getTopLeft(slot).dy));
-    expect(tester.getSize(slot).height, greaterThan(250));
+        "Me and my partner Lydia would love to connect our lives together, but I'm living in England and she lives in Australia. The cheapest visa costs AU\$12000 and we are both poor so if you like the app please consider donating. Thank you kindly! ❤️");
+    expect(tester.getCenter(logo).dx, tester.getCenter(pageFrame).dx);
+    expect(tester.getRect(logoFrame).contains(tester.getTopLeft(logo)), isTrue);
+    expect(tester.getTopLeft(message).dy, lessThan(tester.getTopLeft(logo).dy));
+    double gapAfter(Finder above, Finder below) =>
+        tester.getTopLeft(below).dy - tester.getBottomLeft(above).dy;
+    final phoneGap = gapAfter(logoFrame, browser);
+    expect(phoneGap, greaterThan(12));
+    expect(gapAfter(browser, email), greaterThan(8));
+    expect(gapAfter(email, slot), greaterThan(12));
+    expect(tester.getSize(slot).height, greaterThan(160));
     expect(views.singleWhere((call) => call.method == 'create').arguments,
         containsPair('viewType', 'checklist/donation_widget'));
+
+    tester.view.physicalSize = const Size(360, 800);
+    await tester.pumpAndSettle();
+    expect(gapAfter(logoFrame, browser), greaterThan(phoneGap));
+    tester.view.physicalSize = const Size(360, 640);
+    await tester.pumpAndSettle();
 
     tester.view.viewInsets = const FakeViewPadding(bottom: 270);
     await tester.pumpAndSettle();
@@ -76,16 +94,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(message, findsOneWidget);
 
-    await tester.tap(keyed('donation-browser'));
+    await tester.tap(browser);
     await tester.pumpAndSettle();
-    expect(launched.single.arguments,
-        containsPair('url', 'https://ko-fi.com/akosnemes'));
+    await tester.tap(email);
+    await tester.pumpAndSettle();
+    expect(launched.map((call) => call.arguments['url']), [
+      'https://ko-fi.com/akosnemes',
+      'mailto:akosnemes@proton.me',
+    ]);
     await tester.tap(keyed('donation-close'));
     await tester.pumpAndSettle();
     expect(keyed('donation-dialog'), findsNothing);
     expect(keyed('settings-donate'), findsOneWidget);
     expect(views.map((call) => call.method), contains('dispose'));
   }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('Scribble Valley uses wood frames and its dialog type scale',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'checklist.welcome.v1': true,
+      'checklist.lastSeenVersion.v1': checklistRelease,
+      'checklist.theme.v1': 'sv',
+    });
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const ChecklistApp());
+    await tester.pumpAndSettle();
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settings-toggle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settings-donate')));
+    await tester.pumpAndSettle();
+
+    for (final key in ['donation-page-frame', 'donation-logo-frame']) {
+      final frame = tester.widget<DecoratedBox>(find.byKey(ValueKey(key)));
+      final decoration = frame.decoration as ShapeDecoration;
+      expect((decoration.shape as RoundedRectangleBorder).side,
+          const BorderSide(color: Color(0xFF764330), width: 2));
+    }
+    final message =
+        tester.widget<Text>(find.byKey(const ValueKey('donation-message')));
+    expect(message.style?.fontFamily, 'VT323');
+    expect(message.style?.fontSize, 22);
+  }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
 
   test('the donation page restricts its widget to secure origins', () {
     final html = File('assets/donations/ko_fi.html').readAsStringSync();

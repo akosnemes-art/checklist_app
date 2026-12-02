@@ -438,6 +438,13 @@ const _calendarTranslations =
     'Ko-fi im Browser öffnen',
     '在浏览器中打开 Ko-fi',
   ),
+  'Framed the Donate page and added the Ko-fi logo and email link.': (
+    'Az Adományozás oldal keretet, Ko-fi-logót és e-mail-hivatkozást kapott.',
+    'La page de dons a reçu un cadre, le logo Ko-fi et un lien e-mail.',
+    'Stránka pro dary dostala rámeček, logo Ko-fi a odkaz na e-mail.',
+    'Die Spendenseite hat einen Rahmen, das Ko-fi-Logo und einen E-Mail-Link erhalten.',
+    '为捐赠页面添加了边框、Ko-fi 标志和电子邮件链接。',
+  ),
   'Added a Donate page in Settings with a secure Ko-fi widget.': (
     'A Beállításokban új Adományozás oldal található, biztonságos Ko-fi modullal.',
     'Une page de dons avec un module Ko-fi sécurisé a été ajoutée aux paramètres.',

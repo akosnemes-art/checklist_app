@@ -424,8 +424,12 @@ rely on the palette positions.
   are red and glow, with a brighter active state.
 - The main Settings page contains `themes`, `language`, `import / export`,
   `about`, and `donate`. `donate` opens a themed Settings window with the
-  author's message above the Ko-fi floating widget for `akosnemes`. It
-  loads the widget on demand over HTTPS, rejects invalid certificates, and
+  author's message above the Ko-fi floating widget for `akosnemes`. The
+  page and centred Ko-fi symbol use the active theme's frames and typography.
+  The website button and the author's email link are stacked below the symbol.
+  The elements have more vertical space on taller screens, and the message
+  ends with a small heart emoji.
+  It loads the widget on demand over HTTPS, rejects invalid certificates, and
   offers a direct browser link for completing checkout. The widget has no
   access to Checklist content or to a native JavaScript bridge.
 - The Themes page replaces the main option text with a fade and offers `Boi`,
@@ -673,8 +677,8 @@ deletion must remain restricted to the app-owned support directory.
 
 ## Current verification baseline
 
-- Verified local Android APK: version 0.6.3 internal build `79`.
-- Current source baseline: 195 passing Flutter tests and clean static analysis.
+- Verified local Android APK: version 0.6.3 internal build `80`.
+- Current source baseline: 196 passing Flutter tests and clean static analysis.
   The iPhone target has passed source checks and still needs an Xcode build and
   physical-device verification. The two JVM typography tests and bounded image-input test passed for build 64. The APK includes camera-based cover
   capture, offline PaddleOCR, exact Android checklist and calendar alarms,

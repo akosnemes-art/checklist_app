@@ -92,6 +92,7 @@ const _sidebarContentInsets = EdgeInsets.fromLTRB(18, 0, 14, 0);
 const _settingsResizeDuration = Duration(milliseconds: 380);
 const _sidebarEntryMenuSize = 36.0;
 const _buildChanges = <String>[
+  'Framed the Donate page and added the Ko-fi logo and email link.',
   'Added a Donate page in Settings with a secure Ko-fi widget.',
   'Started weekly calendars on Monday and added week numbers to calendars and reminders.',
   'Softened the Cyberpunk backdrop and refined Scribble Valley hills, rows and water.',

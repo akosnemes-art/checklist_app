@@ -1,7 +1,7 @@
 name: checklist_app
 description: A local-first checklist and notes app for Android and iPhone.
 publish_to: 'none'
-version: 0.6.3+79
+version: 0.6.3+80
 
 environment:
   sdk: '>=3.6.0 <4.0.0'
@@ -33,6 +33,7 @@ flutter:
   assets:
     - Checklist_app_icon_safe.png
     - assets/donations/ko_fi.html
+    - assets/donations/kofi_symbol.png
     - assets/scribble_valley/kookaburra.gif
     - assets/fonts/PixelifySans-OFL.txt
     - assets/fonts/Rajdhani-OFL.txt
