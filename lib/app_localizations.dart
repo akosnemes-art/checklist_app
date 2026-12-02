@@ -430,6 +430,29 @@ const _hungarian = <String, String>{
 
 const _calendarTranslations =
     <String, (String, String, String, String, String)>{
+  'week {number}': (
+    '{number}. hét',
+    'semaine {number}',
+    '{number}. týden',
+    'KW {number}',
+    '第{number}周'
+  ),
+  'Started weekly calendars on Monday and added week numbers to calendars and reminders.':
+      (
+    'A heti naptár hétfővel kezdődik, és a naptárban, valamint az emlékeztetőknél megjelenik a hét száma.',
+    'La semaine commence le lundi. Les numéros de semaine figurent dans le calendrier et les rappels.',
+    'Týden začíná v pondělí a čísla týdnů se zobrazují v kalendáři i v připomínkách.',
+    'Die Woche beginnt am Montag. Kalender und Erinnerungen zeigen Kalenderwochen an.',
+    '周视图从星期一开始，日历和提醒日期选择器会显示周数。',
+  ),
+  'Softened the Cyberpunk backdrop and refined Scribble Valley hills, rows and water.':
+      (
+    'Visszafogottabb lett a Cyberpunk háttere, és finomodtak a Scribble Valley dombjai, sorai és vízeffektusa.',
+    'Le fond de Cyberpunk a été adouci, et les collines, les lignes et l’eau de Scribble Valley ont été retravaillées.',
+    'Pozadí Cyberpunku je jemnější a motiv Scribble Valley má upravené kopce, řádky a vodu.',
+    'Der Cyberpunk-Hintergrund ist dezenter. Hügel, Zeilen und Wasser in Scribble Valley wurden überarbeitet.',
+    '淡化了 Cyberpunk 的背景，并改进了 Scribble Valley 的山丘、列表行和水面效果。',
+  ),
   'Calendar days highlight by theme, with a vertical week view, entry notes and optional alarms.':
       (
     'A naptár témához illő kiemelést, függőleges heti nézetet, jegyzeteket és választható riasztásokat kapott.',

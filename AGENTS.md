@@ -198,7 +198,8 @@ rely on the palette positions.
   written links and QR links offline.
 - Saved cover photos have a frame that matches the active theme. The image
   stays 16:9 inside the frame. Cyberpunk clips it to the lower-right bevel
-  and paints the frame over the photo.
+  and paints the frame over the photo. The rim is 0.65 dp on the sides
+  and bottom and 1.3 dp at the top.
 - The cover-image remove X is shown for two seconds, then fades out. Tapping
   the cover reveals it again for another two seconds before the next fade.
 - Task-entry settings use an unframed vertical ellipsis centred vertically
@@ -241,7 +242,8 @@ rely on the palette positions.
   Pixel's progress fill, unchecked green checkbox frames, and task and
   workspace checkmarks glow. Copper uses polished copper task ticks and a
   metallic progress fill. Scribble Valley has a brown track and stepped blue
-  water that flows right as tasks are completed. Cyberpunk
+  water that flows right as tasks are completed, with brighter pixels at
+  the leading edge. Cyberpunk
   task dividers use the current border colour at 50% opacity.
 - The Checklist header uses 11 px of top padding inside the safe area. Its
   vertical gaps to the date, reminder, progress, and cover use compact spacing.
@@ -252,7 +254,8 @@ rely on the palette positions.
   and writing area from top to bottom.
 - The Android soft-keyboard Done action adds the task. The placeholder is only
   `add a task…`, without a parenthetical Done instruction.
-- Cyberpunk's task-composer frame glows brighter blue while the field has focus.
+- Cyberpunk's task-composer frame starts red and fades to glowing electric
+  blue as the field gains focus.
 - The empty checklist message is `your list starts here`.
 
 ## Calendar
@@ -267,12 +270,16 @@ rely on the palette positions.
   Scribble Valley uses matching brown faces on its calendar controls. Pixel
   uses green, glowing calendar icons. A month fits every day in the
   viewport. A week is a scrollable stack of seven full-width days with
-  wrapping titles and tappable entries. A
-  horizontal drag moves the adjacent page under the finger, and the heading
+  wrapping titles and tappable entries. It starts on Monday and has its
+  ISO week number in the date heading. Month and week day panels show
+  small ISO week numbers in the top-right corner. Reminder calendars
+  start on Monday and show one week number on the left of each row in the
+  theme's primary colour. A horizontal drag moves the adjacent page under
+  the finger, and the heading
   follows the page that occupies most of the viewport. Years are shown in
   groups of twelve. A year opens its month grid, and a month opens its days.
-  Dates and first weekdays follow the selected language. Today and the
-  selected date have distinct theme-specific treatments. Cyberpunk
+  Dates and the first weekday in the month view follow the selected language.
+  Today and the selected date have distinct theme-specific treatments. Cyberpunk
   highlights today with a slim yellow frame and uses a red frame with a
   15%-opacity holographic wall on the selected day. Blue milk has raised cards.
 - Tasks and events have inclusive start and end dates. An entry can include
@@ -440,14 +447,16 @@ rely on the palette positions.
   passes and are disabled under reduced motion. Pixel uses black and neon
   green, 1980s-style Pixelify Sans typography, softly glowing priority controls,
   and occasional slow grainy CRT distortion across its scanlines. Scribble
-  Valley uses original stepped landscape art, warm parchment, wooden panel
+  Valley uses original layered pixel-art hills with softly stepped slopes,
+  warm parchment, wooden panel
   edges, and larger VT323 text with Press Start 2P on the wordmark and
   formatting buttons. Dialogs share a role-based type scale with 28 dp
   titles, 22 dp body and input text, 20 dp actions and date cells, and 18 dp
   secondary text. System text scaling applies once. The priority
   button face is two-thirds of its build 72 scale and has a regular 16 dp
   label. Dropdown menus share compact, bold 20 dp VT323 labels. Checklist
-  rows in the sidebar have a 2 dp gap with 18 dp titles and 16 dp metadata.
+  and Notes rows in the sidebar match with a 2 dp gap, 18 dp titles and
+  16 dp metadata.
   Checklist date and
   completion text in the workspace keep their previous sizes. The supplied kookaburra sprite crosses the main
   workspace every 30 to 180 seconds, facing the direction of travel. It only
@@ -457,15 +466,15 @@ rely on the palette positions.
   selections migrate to Pixel and saved Glass selections migrate to Pencil.
   Cyberpunk uses coral Checklist and cyan
   Notes accents and Rajdhani headings. A small upright 3D wireframe with
-  glowing red laser edges levitates in the centre of the workspace at 60%
+  glowing red laser edges levitates in the centre of the workspace at 50%
   opacity. It morphs between a rectangular box, a triangular prism and a
   cube at random intervals of 18 to 45 seconds. It is
   twice its build 73 projection size and glitches at random intervals of
-  30 to 180 seconds. A separate digital scan rises through the backdrop
-  with quantized pixel tearing and split colour highlights at independently
+  30 to 180 seconds. A separate faint scan rises through the backdrop
+  with sparse horizontal fragments at independently
   randomized intervals of 30 to 120 seconds. Gyroscope input subtly rotates the wireframe. The sidebar
   uses a stationary backdrop. Red Meltdown V3 layers animate above the
-  hologram in both workspaces at 40% layer opacity, 0.9× speed, 55% effect
+  hologram in both workspaces at 30% layer opacity, 0.9× speed, 55% effect
   intensity, 33% glitch intensity, 2× pixel size, 6 dp bloom, 75% fragment density and 29%
   pixel density. Under reduced motion the backdrop uses a static sample with
   the pixel and corruption layers hidden. Its red new-checklist and blue (`#165AC8`)
@@ -658,8 +667,8 @@ deletion must remain restricted to the app-owned support directory.
 
 ## Current verification baseline
 
-- Verified local Android APK: version 0.6.3 internal build `77`.
-- Current source baseline: 188 passing Flutter tests and clean static analysis.
+- Verified local Android APK: version 0.6.3 internal build `78`.
+- Current source baseline: 193 passing Flutter tests and clean static analysis.
   The iPhone target has passed source checks and still needs an Xcode build and
   physical-device verification. The two JVM typography tests and bounded image-input test passed for build 64. The APK includes camera-based cover
   capture, offline PaddleOCR, exact Android checklist and calendar alarms,

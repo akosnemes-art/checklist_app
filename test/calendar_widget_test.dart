@@ -31,6 +31,7 @@ Future<void> openCalendar(WidgetTester tester,
     Size? viewport,
     Map<String, int>? colours,
     DateTime? initialDate,
+    DateTime? firstReminder,
     bool navigate = true,
     List<CalendarEntry> entries = const []}) async {
   final day = date(5);
@@ -39,7 +40,7 @@ Future<void> openCalendar(WidgetTester tester,
         id: 'first',
         name: 'At the market',
         createdAt: day,
-        reminderAt: day.add(const Duration(hours: 12)),
+        reminderAt: firstReminder ?? day.add(const Duration(hours: 12)),
         importance: ProjectImportance.high,
         tasks: List.generate(
             40,
@@ -133,31 +134,38 @@ void main() {
         findsOneWidget);
   });
 
-  testWidgets('week lists full-width days and opens long entries in place',
+  testWidgets(
+      'week starts Monday, shows its number and keeps entries full-width',
       (tester) async {
-    final sunday = DateTime(2026, 12, 6);
     final monday = DateTime(2026, 12, 7);
+    final tuesday = DateTime(2026, 12, 8);
     const title =
         'Bring the printed drawings, samples, and notes for the meeting';
     await openCalendar(tester,
         mobile: true,
         view: 'week',
-        initialDate: sunday,
+        initialDate: DateTime(2026, 12, 13),
         entries: [
           CalendarEntry(
               id: 'long',
               title: title,
               kind: CalendarEntryKind.task,
-              start: sunday,
-              end: monday),
+              start: monday,
+              end: tuesday),
         ]);
-    final first = calendarDay(sunday);
-    final next = calendarDay(monday);
+    final first = calendarDay(monday);
+    final next = calendarDay(tuesday);
+    expect(key('calendar-week-2026-12-07'), findsOneWidget);
+    expect(find.textContaining('week 50 ·'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: first, matching: key('calendar-week-number-2026-12-07')),
+        findsOneWidget);
     expect(tester.getSize(first).width, greaterThan(300));
     expect(tester.getTopLeft(first).dx, tester.getTopLeft(next).dx);
     expect(
         tester.getTopLeft(next).dy, greaterThan(tester.getTopLeft(first).dy));
-    final entry = key('calendar-week-entry-long-2026-12-06');
+    final entry = key('calendar-week-entry-long-2026-12-07');
     expect(
         tester
             .widget<Text>(
@@ -168,6 +176,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(key('calendar-entry-editor'), findsOneWidget);
   });
+
+  test('ISO week numbers follow the Thursday at both year boundaries', () {
+    expect(calendarWeekStart(DateTime(2027, 1, 3)), DateTime(2026, 12, 28));
+    expect(calendarWeekNumber(DateTime(2027, 1, 3)), 53);
+    expect(calendarWeekNumber(DateTime(2027, 1, 4)), 1);
+    expect(calendarWeekNumber(DateTime(2018, 12, 31)), 1);
+    expect(calendarWeekNumber(DateTime(2026, 12, 7)), 50);
+  });
+
+  testWidgets('month day badges show ISO weeks even in a Sunday-first locale',
+      (tester) async {
+    await openCalendar(tester, mobile: true, initialDate: DateTime(2027, 1, 1));
+    final sunday = calendarDay(DateTime(2027, 1, 3));
+    final monday = calendarDay(DateTime(2027, 1, 4));
+    final oldYear = key('calendar-week-number-2027-01-03');
+    final newYear = key('calendar-week-number-2027-01-04');
+    expect(tester.widget<Text>(oldYear).data, '53');
+    expect(tester.widget<Text>(newYear).data, '1');
+    expect(tester.getTopLeft(monday).dy, tester.getTopLeft(sunday).dy);
+    expect(
+        tester.getCenter(oldYear).dx, greaterThan(tester.getCenter(sunday).dx));
+  });
+
+  for (final theme in ['boi', 'pastel', 'cyberpunk']) {
+    testWidgets('reminder displays themed week numbers at the left in $theme',
+        (tester) async {
+      await openCalendar(tester,
+          theme: theme,
+          navigate: false,
+          firstReminder: DateTime(2027, 1, 4, 12));
+      await tester.tap(key('checklist-reminder-button'));
+      await tester.pumpAndSettle();
+      final previous = key('reminder-week-number-2026-12-28');
+      final current = key('reminder-week-number-2027-01-04');
+      expect(tester.widget<Text>(previous).data, '53');
+      expect(tester.widget<Text>(current).data, '1');
+      final tone = Theme.of(tester.element(current)).colorScheme.primary;
+      expect(tester.widget<Text>(current).style!.color, tone);
+      final monday = find.bySemanticsLabel(RegExp(r'^4, '));
+      expect(
+          tester.getCenter(current).dx, lessThan(tester.getCenter(monday).dx));
+      expect(tester.getCenter(current).dy,
+          closeTo(tester.getCenter(monday).dy, 2));
+      await tester.tap(find.byTooltip('Next month'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(key('reminder-week-number-2027-02-01')).data,
+          '5');
+      expect(previous, findsNothing);
+    });
+  }
 
   testWidgets('calendar saves a note and time and can turn its alarm off',
       (tester) async {

@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:checklist_app/app_version.dart';
 import 'package:checklist_app/main.dart';
 import 'package:flutter/material.dart';
@@ -79,12 +81,12 @@ void main() {
             .widget<Opacity>(
                 find.descendant(of: fragments, matching: find.byType(Opacity)))
             .opacity,
-        .4);
+        .3);
     final hologram = _key('cyberpunk-hologram');
     final dynamic painter =
         (tester.widget<RepaintBoundary>(hologram).child! as CustomPaint)
             .painter;
-    expect(painter.wireframeOpacity, .6);
+    expect(painter.wireframeOpacity, .5);
 
     final dynamic morph = painter.morph;
     final initial = morph.value;
@@ -181,6 +183,9 @@ void main() {
     const ink = Color(0xFF1F4F40);
     await _load(tester, 'sv', preferences: {
       'checklist.themeColours.v1': '{"sv":{"text":${ink.toARGB32()}}}',
+      'checklist.notes.v1':
+          '[{"id":"note","name":"Note one","createdAt":"2026-11-12T12:00:00Z","content":""},'
+              '{"id":"other-note","name":"Note two","createdAt":"2026-11-11T12:00:00Z","content":""}]',
     });
     final firstRow = _key('sidebar-project-first');
     final secondRow = _key('sidebar-project-second');
@@ -191,6 +196,8 @@ void main() {
         of: firstRow, matching: find.textContaining('0/2 done'));
     expect(tester.widget<Text>(metadata).style?.fontSize, 16);
     final tile = find.descendant(of: firstRow, matching: find.byType(ListTile));
+    final checklistRow = tester.widget<ListTile>(tile);
+    final checklistTitle = tester.widget<Text>(name).style!;
     expect(tester.widget<ListTile>(tile).visualDensity,
         const VisualDensity(vertical: -2));
     expect(tester.getTopLeft(secondRow).dy - tester.getBottomLeft(tile).dy, 2);
@@ -215,6 +222,26 @@ void main() {
     await tester.tapAt(const Offset(920, 680));
     await tester.pumpAndSettle();
     await _tap(tester, find.bySemanticsLabel('NOTES'));
+    final noteRow = _key('sidebar-note-note');
+    final noteTile =
+        find.descendant(of: noteRow, matching: find.byType(ListTile));
+    final note = tester.widget<ListTile>(noteTile);
+    final noteTitle = (note.title as Text).style!;
+    expect(noteTitle.fontSize, checklistTitle.fontSize);
+    expect(noteTitle.height, checklistTitle.height);
+    expect(noteTitle.fontWeight, checklistTitle.fontWeight);
+    expect(note.visualDensity, checklistRow.visualDensity);
+    expect(note.minVerticalPadding, checklistRow.minVerticalPadding);
+    final noteMetadata = find.descendant(
+      of: noteRow,
+      matching: find.byWidgetPredicate(
+          (widget) => widget is Text && widget.style?.fontSize == 16),
+    );
+    expect(tester.widget<Text>(noteMetadata).style!.height, 1);
+    expect(
+        tester.getTopLeft(_key('sidebar-note-other-note')).dy -
+            tester.getBottomLeft(noteTile).dy,
+        2);
     await _tap(tester, find.byTooltip('sort notes'));
     expectMenuType('category · a–z', colour: ink);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
@@ -222,6 +249,37 @@ void main() {
   testWidgets('Scribble Valley sends stepped blue water across a brown track',
       (tester) async {
     await _load(tester, 'sv');
+    Future<List<int>> pixels(Finder target, int width, int height) async {
+      final painter = tester.widget<CustomPaint>(target).painter!;
+      return (await tester.runAsync(() async {
+        final recorder = ui.PictureRecorder();
+        painter.paint(
+            Canvas(recorder), Size(width.toDouble(), height.toDouble()));
+        final picture = recorder.endRecording();
+        final image = await picture.toImage(width, height);
+        picture.dispose();
+        try {
+          final bytes =
+              (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!
+                  .buffer
+                  .asUint8List();
+          return [
+            for (var i = 0; i < bytes.length; i += 4)
+              bytes[i + 3] << 24 |
+                  bytes[i] << 16 |
+                  bytes[i + 1] << 8 |
+                  bytes[i + 2],
+          ];
+        } finally {
+          image.dispose();
+        }
+      }))!;
+    }
+
+    final hills = _key('sv-landscape');
+    final hillside = await pixels(hills, 380, 700);
+    expect(hillside.toSet(),
+        containsAll([0xFFA8BE8F, 0xFFC0CCA0, 0xFFA2BA79, 0xFFBCC887]));
     final bar = _key('scribble-liquid-progress');
     dynamic painter() => tester.widget<CustomPaint>(bar).painter;
     expect(painter().value, 0);
@@ -232,12 +290,17 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 160));
     expect(painter().value, inExclusiveRange(0, .5));
+    const width = 300;
+    final head = (width * (painter().value as double)).floor();
     expect(
         tester.renderObject(bar),
         paints
           ..rect(color: const Color(0xFF764330))
           ..clipPath()
           ..rect(color: const Color(0xFF65C8F6)));
+    final water = await pixels(bar, width, 5);
+    expect(water[3 * width + head - 1], 0xFFB4E9FA);
+    expect(water[3 * width + head + 1], 0xFF764330);
     await tester.pumpAndSettle();
     expect(painter().value, .5);
     await _tap(tester, _key('task-checkbox-other'));

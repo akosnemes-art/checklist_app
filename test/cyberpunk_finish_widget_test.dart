@@ -268,24 +268,26 @@ void main() {
     expect(find.text('REMOVE CATEGORY'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets('Cyberpunk task field glows blue while focused', (tester) async {
+  testWidgets('Cyberpunk task field fades from red to glowing blue on focus',
+      (tester) async {
     await _openApp(tester, 'cyberpunk');
     await tester.tapAt(const Offset(380, 320));
     await tester.pumpAndSettle();
     final composer = find.byType(TextField);
     final field = tester.widget<TextField>(composer);
-    final paint =
-        find.ancestor(of: composer, matching: find.byType(CustomPaint));
-    final border = tester.widget<CustomPaint>(paint.first).foregroundPainter!;
-    expect(field.decoration!.focusedBorder!.borderSide.color,
-        const Color(0xFF379BFF));
+    final paint = _key('cyberpunk-composer-glow');
+    const red = Color(0xFFFF2349);
+    const blue = Color(0xFF379BFF);
+    dynamic border() => tester.widget<CustomPaint>(paint).foregroundPainter!;
+    expect(field.decoration!.enabledBorder!.borderSide.color, red);
+    expect(field.decoration!.focusedBorder!.borderSide.color, blue);
     expect(field.decoration!.focusedBorder!.borderSide.width,
         greaterThan(field.decoration!.enabledBorder!.borderSide.width));
 
     Future<int> intensity() async => (await tester.runAsync(() async {
           final recorder = ui.PictureRecorder();
           const size = Size(120, 48);
-          border.paint(Canvas(recorder), size);
+          border().paint(Canvas(recorder), size);
           final picture = recorder.endRecording();
           final image = await picture.toImage(120, 48);
           picture.dispose();
@@ -298,12 +300,18 @@ void main() {
         }))!;
 
     final idle = await intensity();
+    expect(border().colour, red);
     await tester.tap(composer);
     await tester.pump();
     expect(field.focusNode!.hasFocus, isTrue);
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(border().colour, isNot(anyOf(red, blue)));
+    await tester.pumpAndSettle();
+    expect(border().colour, blue);
     expect(await intensity(), greaterThan(idle * 2));
     field.focusNode!.unfocus();
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(border().colour, red);
     expect(await intensity(), idle);
   });
 
@@ -337,7 +345,8 @@ void main() {
     expect(square.contains(const Offset(37, 40)), isFalse);
     final idle = style().dayBackgroundColor!.resolve(selected)!;
 
-    await tester.tap(find.descendant(of: calendar, matching: find.text('15')));
+    await tester.tap(find.descendant(
+        of: calendar, matching: find.widgetWithText(TextButton, '15')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 86));
     final flash = style().dayBackgroundColor!.resolve(selected)!;

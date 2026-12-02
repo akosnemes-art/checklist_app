@@ -793,6 +793,9 @@ void main() {
         expect(frame.shape, isA<OutlinedBorder>());
         if (theme == 'cyberpunk') {
           expect(frame.shape, isA<BeveledRectangleBorder>());
+          final dynamic rim = frame.shape;
+          expect(rim.side.width, .65);
+          expect(rim.topWidth, 1.3);
           expect(frame.shadows, isNotEmpty);
           final mask = find.byKey(const ValueKey('cyberpunk-cover-mask'));
           final clip = tester.widget<ClipPath>(mask).clipper!;

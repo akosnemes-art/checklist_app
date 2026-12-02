@@ -278,7 +278,7 @@ class _CyberpunkBackdrop extends StatelessWidget {
             RepaintBoundary(
               key: const ValueKey('cyberpunk-meltdown'),
               child: Opacity(
-                opacity: .4,
+                opacity: .3,
                 child: CustomPaint(
                   painter: _CyberpunkMeltdown(
                     effects?.frame ?? _CyberpunkFrameScope.still,
@@ -367,7 +367,7 @@ class _CyberpunkHologram extends CustomPainter {
   final bool sidebar;
   final ValueListenable<int> screenGlitch;
   final ValueListenable<_HologramMorph> morph;
-  final double wireframeOpacity = .6;
+  final double wireframeOpacity = .5;
 
   static const _edges = [
     (0, 1),
@@ -384,19 +384,16 @@ class _CyberpunkHologram extends CustomPainter {
     (3, 7),
   ];
   static const _pixel = 3.0;
-  static final _scanTears = _makeScanTears();
+  static final _scanFragments = _makeScanFragments();
 
-  static List<({double x, double y, double width, int rows, int shift})>
-      _makeScanTears() {
+  static List<({double x, double y, double width})> _makeScanFragments() {
     final random = math.Random(642);
     return List.generate(
-        44,
-        (index) => (
+        15,
+        (_) => (
               x: random.nextDouble(),
               y: random.nextDouble(),
-              width: .016 + random.nextDouble() * (index % 7 == 0 ? .42 : .15),
-              rows: index % 6 == 0 ? 2 : 1,
-              shift: random.nextInt(11) - 5,
+              width: .012 + random.nextDouble() * .075,
             ));
   }
 
@@ -564,15 +561,15 @@ class _CyberpunkHologram extends CustomPainter {
           ..strokeWidth = .85);
   }
 
-  // Step the scan up a low-resolution grid. Stagger the strip positions and
-  // separate their highlights to make the sweep look like a corrupted signal.
+  // A faint sweep with short, broken horizontal lines.
   void _paintScan(Canvas canvas, Size size, int tick) {
     final phase = tick / _screenGlitchFrames;
     final strength = math.sin(phase * math.pi);
-    final band = _snap(size.height * (1.095 - phase * 1.19));
-    final depth = size.height * .16;
+    final band = size.height * (1.08 - phase * 1.17);
+    final depth = size.height * .085;
     final strip = Rect.fromLTWH(0, band - depth / 2, size.width, depth);
-    final clear = laser.withValues(alpha: 0);
+    final tint = Color.lerp(laser, const Color(0xFF9691AD), .8)!;
+    final clear = tint.withValues(alpha: 0);
     final paint = Paint()..isAntiAlias = false;
     canvas.save();
     canvas.clipRect(Offset.zero & size);
@@ -582,43 +579,22 @@ class _CyberpunkHologram extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [clear, laser.withValues(alpha: .10 * strength), clear],
+          colors: [clear, tint.withValues(alpha: .032 * strength), clear],
         ).createShader(strip),
     );
     paint.shader = null;
 
-    final magenta = Color.lerp(laser, const Color(0xFFEE32A1), .63)!;
-    final hot = Color.lerp(laser, const Color(0xFFFFA55F), .60)!;
-    for (var i = 0; i < _scanTears.length; i++) {
-      final tear = _scanTears[i];
-      if ((tick ~/ 3 + i * 5) % 9 < 2) continue;
-      final y = _snap(band + (tear.y - .52) * depth);
-      final shift = tear.shift * _pixel * (tick ~/ 2 % 4 - 1);
-      final x = _snap(tear.x * size.width + shift);
-      final width = math.max(_pixel, _snap(tear.width * size.width));
-      final height = _pixel * tear.rows;
-      final block = Rect.fromLTWH(x, y, width, height);
-      final opacity = strength * (i % 7 == 0 ? .44 : .20);
-      canvas.drawRect(block, paint..color = background.withValues(alpha: .55));
-      canvas.drawRect(
-        block.shift(const Offset(-_pixel * 2, _pixel)),
-        paint..color = magenta.withValues(alpha: opacity * .62),
-      );
-      canvas.drawRect(
-        block.shift(const Offset(_pixel, 0)),
-        paint..color = laser.withValues(alpha: opacity),
-      );
-      if (i % 4 == 0) {
-        canvas.drawRect(
-          Rect.fromLTWH(x + _pixel, y, math.min(width, _pixel * 5), _pixel),
-          paint..color = hot.withValues(alpha: opacity),
-        );
-      }
+    for (var i = 0; i < _scanFragments.length; i++) {
+      final fragment = _scanFragments[i];
+      final y = (band + (fragment.y - .5) * depth).roundToDouble();
+      final drift = (tick ~/ 5 + i) % 3 - 1;
+      final x = (fragment.x * size.width).roundToDouble() + drift;
+      final width = math.max(2.0, fragment.width * size.width);
+      canvas.drawRect(Rect.fromLTWH(x, y, width, 1),
+          paint..color = tint.withValues(alpha: strength * .072));
     }
     canvas.restore();
   }
-
-  static double _snap(double value) => (value / _pixel).round() * _pixel;
 
   @override
   bool shouldRepaint(_CyberpunkHologram oldDelegate) =>

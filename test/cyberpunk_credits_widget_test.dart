@@ -141,6 +141,7 @@ void main() {
       await tester.pump();
       final sample = await pixels();
       var total = 0;
+      var peak = 0;
       var weightedY = 0.0;
       for (var y = 0; y < sampleHeight; y++) {
         // Exclude the moving hologram and its shadow at the centre.
@@ -148,11 +149,13 @@ void main() {
         for (var x = 0; x < sampleWidth; x++) {
           final r = (y * sampleWidth + x) * 4;
           final change = (sample[r] - atRest[r]).abs();
+          peak = math.max(peak, change);
           total += change;
           weightedY += change * y;
         }
       }
       expect(total, greaterThan(0));
+      expect(peak, lessThanOrEqualTo(24));
       return weightedY / total / sampleHeight;
     }
 

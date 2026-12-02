@@ -103,6 +103,17 @@ bool isCalendarColour(Object? value) =>
 String calendarDateText(DateTime date) =>
     date.toIso8601String().split('T').first;
 
+DateTime calendarWeekStart(DateTime date) =>
+    DateTime(date.year, date.month, date.day - date.weekday + DateTime.monday);
+
+int calendarWeekNumber(DateTime date) {
+  // The Thursday sets the ISO week-year. Use UTC calendar dates to avoid DST
+  // making a day shorter or longer than 24 hours.
+  final thursday = DateTime.utc(
+      date.year, date.month, date.day + DateTime.thursday - date.weekday);
+  return thursday.difference(DateTime.utc(thursday.year)).inDays ~/ 7 + 1;
+}
+
 DateTime? parseCalendarDate(Object? value) {
   if (value is! String || value.length != 10) return null;
   final date = DateTime.tryParse(value);

@@ -13,6 +13,7 @@ class _ThemedDayPicker extends StatefulWidget {
     required this.lastDate,
     required this.onChanged,
     this.entryEditor = false,
+    this.showWeekNumbers = false,
   });
 
   final DateTime date;
@@ -20,6 +21,7 @@ class _ThemedDayPicker extends StatefulWidget {
   final DateTime lastDate;
   final ValueChanged<DateTime> onChanged;
   final bool entryEditor;
+  final bool showWeekNumbers;
 
   @override
   State<_ThemedDayPicker> createState() => _ThemedDayPickerState();
@@ -46,8 +48,16 @@ class _ThemedDayPickerState extends State<_ThemedDayPicker> {
     final pixelReminder =
         theme.appearance == AppTheme.pixel && !widget.entryEditor;
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final offset = DateUtils.firstDayOffset(_month.year, _month.month, labels);
+    final firstWeekday =
+        widget.showWeekNumbers ? DateTime.monday : labels.firstDayOfWeekIndex;
+    final offset = (_month.weekday % 7 - firstWeekday) % 7;
     final last = DateUtils.getDaysInMonth(_month.year, _month.month);
+    const weekGutter = 24.0;
+    final dayHeight = switch (theme.appearance) {
+      AppTheme.sv => 48.0,
+      AppTheme.pixel || AppTheme.cyberpunk => 36.0,
+      _ => 40.0,
+    };
     Widget glyph(IconData icon, {bool active = false}) => widget.entryEditor
         ? _calendarIcon(theme, icon, size: 24, active: active)
         : _AppIcon(icon, active: active);
@@ -124,19 +134,29 @@ class _ThemedDayPickerState extends State<_ThemedDayPicker> {
                     height: 10,
                   ),
                 Row(children: [
+                  if (widget.showWeekNumbers) const SizedBox(width: weekGutter),
                   for (var i = 0; i < 7; i++)
                     Expanded(
                         child: Text(
-                      labels
-                          .narrowWeekdays[(i + labels.firstDayOfWeekIndex) % 7],
+                      labels.narrowWeekdays[(i + firstWeekday) % 7],
                       textAlign: TextAlign.center,
                       style: theme.textTheme.labelMedium,
                     )),
                 ]),
                 for (var row = 0; row * 7 < offset + last; row++)
                   SizedBox(
-                    height: theme.appearance == AppTheme.sv ? 48 : 36,
+                    height: dayHeight,
                     child: Row(children: [
+                      if (widget.showWeekNumbers)
+                        SizedBox(
+                          width: weekGutter,
+                          child: _calendarWeekBadge(
+                            context,
+                            DateTime(_month.year, _month.month,
+                                row * 7 - offset + 1),
+                            reminder: true,
+                          ),
+                        ),
                       for (var column = 0; column < 7; column++)
                         Expanded(
                           child: switch (row * 7 + column - offset + 1) {
@@ -176,13 +196,13 @@ class _ThemedDayPickerState extends State<_ThemedDayPicker> {
         (today ? style.todayBackgroundColor : style.dayBackgroundColor)
                 ?.resolve(states) ??
             (selected ? theme.colorScheme.primary : Colors.transparent);
+    final todaySide = today
+        ? style.todayBorder ?? BorderSide(color: theme.colorScheme.primary)
+        : BorderSide.none;
     final shape = style.dayShape?.resolve(states) ??
-        _copperFrame(
-            theme,
-            RoundedRectangleBorder(
-                side: today
-                    ? BorderSide(color: theme.colorScheme.primary)
-                    : BorderSide.none));
+        (widget.showWeekNumbers && !_usesThemedDayPicker(theme)
+            ? CircleBorder(side: todaySide)
+            : _copperFrame(theme, RoundedRectangleBorder(side: todaySide)));
     final VoidCallback? select = enabled ? () => widget.onChanged(day) : null;
     return Semantics(
       label: '${labels.formatDecimal(day.day)}, ${labels.formatFullDate(day)}',

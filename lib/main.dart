@@ -91,6 +91,8 @@ const _sidebarContentInsets = EdgeInsets.fromLTRB(18, 0, 14, 0);
 const _settingsResizeDuration = Duration(milliseconds: 380);
 const _sidebarEntryMenuSize = 36.0;
 const _buildChanges = <String>[
+  'Started weekly calendars on Monday and added week numbers to calendars and reminders.',
+  'Softened the Cyberpunk backdrop and refined Scribble Valley hills, rows and water.',
   'Calendar days highlight by theme, with a vertical week view, entry notes and optional alarms.',
   'Refined Cyberpunk, Pixel, Copper and Scribble Valley, and added the version to About.',
   'Added a red Meltdown backdrop and refined Cyberpunk and Pixel controls.',
@@ -2884,9 +2886,27 @@ class _ChecklistHomeState extends State<ChecklistHome>
             : widget.isDark
                 ? _borderWhite
                 : _lightText);
+    final scribble = widget.appTheme == AppTheme.sv;
     final sidebarMetadata = widget.isPastel
         ? _pastelSecondaryInk(theme)
         : sidebarForeground.withValues(alpha: .58);
+    final entryMetadataStyle = theme.textTheme.bodySmall?.copyWith(
+      color:
+          scribble ? sidebarForeground.withValues(alpha: .78) : sidebarMetadata,
+      fontSize: scribble ? 16 : null,
+      height: scribble ? 1 : null,
+    );
+    final entryGap = scribble ? 2.0 : 4.0;
+    final entryDensity = scribble ? const VisualDensity(vertical: -2) : null;
+    TextStyle entryTitle(Color colour, bool selected, {bool note = false}) =>
+        TextStyle(
+          color: colour,
+          fontSize: scribble ? 18 : 13,
+          height: scribble ? 1 : null,
+          fontWeight: note && !scribble
+              ? (selected ? FontWeight.w700 : FontWeight.w500)
+              : (selected ? FontWeight.w600 : FontWeight.w400),
+        );
     final buttonOverride = theme.custom(_ThemeColour.buttons);
     final cyberpunkCreate = widget.appTheme == AppTheme.cyberpunk;
     final cyberpunkChecklist = cyberpunkCreate && !_showNotes;
@@ -3156,6 +3176,7 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                     child: _sidebarEntry(
                                       theme,
                                       hasNext: index < notes.length - 1,
+                                      bottomGap: entryGap,
                                       Material(
                                         shape: _pastelShape(theme),
                                         color: selected && !widget.isPastel
@@ -3163,6 +3184,9 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                             : Colors.transparent,
                                         child: ListTile(
                                           dense: true,
+                                          minVerticalPadding:
+                                              scribble ? 1 : null,
+                                          visualDensity: entryDensity,
                                           shape: _pastelShape(theme),
                                           contentPadding:
                                               const EdgeInsets.symmetric(
@@ -3178,26 +3202,18 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                             note.name,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              color: widget.isPastel
+                                            style: entryTitle(
+                                              widget.isPastel
                                                   ? _pastelAccentInk(noteColor)
                                                   : noteColor,
-                                              fontSize:
-                                                  widget.appTheme == AppTheme.sv
-                                                      ? 16
-                                                      : 13,
-                                              fontWeight: selected
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w500,
+                                              selected,
+                                              note: true,
                                             ),
                                           ),
                                           subtitle: AppText(
                                             _formatDate(
                                                 context, note.createdAt),
-                                            style: theme.textTheme.bodySmall
-                                                ?.copyWith(
-                                              color: sidebarMetadata,
-                                            ),
+                                            style: entryMetadataStyle,
                                           ),
                                           onTap: () => _selectNote(note),
                                           trailing: _SettingsMenu<String>(
@@ -3251,8 +3267,6 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                 itemBuilder: (context, index) {
                                   final project = projects[index];
                                   final selected = project.id == _selectedId;
-                                  final scribble =
-                                      widget.appTheme == AppTheme.sv;
                                   return _SidebarFadeItem(
                                     key: ValueKey(
                                       'sidebar-project-${project.id}',
@@ -3263,7 +3277,7 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                     child: _sidebarEntry(
                                       theme,
                                       hasNext: index < projects.length - 1,
-                                      bottomGap: scribble ? 2 : 4,
+                                      bottomGap: entryGap,
                                       Material(
                                         shape: _pastelShape(theme),
                                         color: selected && !widget.isPastel
@@ -3278,10 +3292,7 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                           dense: true,
                                           minVerticalPadding:
                                               scribble ? 1 : null,
-                                          visualDensity: scribble
-                                              ? const VisualDensity(
-                                                  vertical: -2)
-                                              : null,
+                                          visualDensity: entryDensity,
                                           shape: _pastelShape(theme),
                                           contentPadding:
                                               const EdgeInsets.symmetric(
@@ -3315,15 +3326,9 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    color: sidebarForeground,
-                                                    fontSize:
-                                                        scribble ? 18 : 13,
-                                                    height: scribble ? 1 : null,
-                                                    fontWeight: selected
-                                                        ? FontWeight.w600
-                                                        : FontWeight.w400,
-                                                  ),
+                                                  style: entryTitle(
+                                                      sidebarForeground,
+                                                      selected),
                                                 ),
                                               ),
                                             ],
@@ -3337,15 +3342,7 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                                   project.completedTaskCount,
                                               'tasks': project.tasks.length
                                             },
-                                            style: theme.textTheme.bodySmall
-                                                ?.copyWith(
-                                              color: scribble
-                                                  ? sidebarForeground
-                                                      .withValues(alpha: .78)
-                                                  : sidebarMetadata,
-                                              fontSize: scribble ? 16 : null,
-                                              height: scribble ? 1 : null,
-                                            ),
+                                            style: entryMetadataStyle,
                                           ),
                                           onTap: () => _selectProject(project),
                                           trailing: Row(
@@ -3896,11 +3893,13 @@ class _ChecklistHomeState extends State<ChecklistHome>
     final done = project.completedTaskCount;
     final usesSoftKeyboardAction = theme.platform == TargetPlatform.android ||
         theme.platform == TargetPlatform.iOS;
-    final composerFrameColor = theme.custom(_ThemeColour.borders) ??
-        (cyberpunk ? theme.colorScheme.outline : accent) ??
-        (theme.brightness == Brightness.dark
-            ? _borderWhite
-            : theme.dividerColor);
+    final composerFrameColor = cyberpunk
+        ? _cyberpunkRed
+        : theme.custom(_ThemeColour.borders) ??
+            accent ??
+            (theme.brightness == Brightness.dark
+                ? _borderWhite
+                : theme.dividerColor);
     final reminderColor =
         accent ?? (widget.isPastel ? _pastelPlum : _brandPurple);
     return LayoutBuilder(
@@ -4236,70 +4235,70 @@ class _ChecklistHomeState extends State<ChecklistHome>
               padding: EdgeInsets.fromLTRB(horizontal, 10, horizontal, 22),
               child: Focus(
                 onKeyEvent: _handleTaskKey,
-                child: _cyberpunkOutline(
-                  theme,
+                child: _CyberpunkEditorFocus(
                   focus: _taskFocusNode,
-                  _cyberpunkPanelGrain(
-                      context,
-                      TextField(
-                        controller: _taskController,
-                        focusNode: _taskFocusNode,
-                        minLines: 1,
-                        maxLines: 5,
-                        textCapitalization: TextCapitalization.sentences,
-                        textInputAction: usesSoftKeyboardAction
-                            ? TextInputAction.done
-                            : TextInputAction.newline,
-                        onSubmitted:
-                            usesSoftKeyboardAction ? (_) => _addTask() : null,
-                        decoration: InputDecoration(
-                          hintText: localizeText(
-                            context,
-                            usesSoftKeyboardAction
-                                ? 'add a task…'
-                                : 'add a task…  (enter to add · shift+enter for a new line)',
-                          ),
-                          hintStyle: TextStyle(
-                            color: widget.isPastel
-                                ? theme.custom(_ThemeColour.text) ??
-                                    _milkTaskHint
-                                : _editorHintInk(theme),
-                          ),
-                          filled: true,
-                          fillColor: theme.colorScheme.surface,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 15,
-                          ),
-                          border: _copperOutline(
-                            theme,
-                            borderRadius: _pastelRadius(theme),
-                            borderSide: _surfaceSide(theme, composerFrameColor),
-                          ),
-                          enabledBorder: widget.isPastel
-                              ? const _PastelInsetField(
-                                  borderRadius:
-                                      BorderRadius.all(Radius.circular(28)))
-                              : _copperOutline(
+                  composer: true,
+                  child: TextField(
+                    controller: _taskController,
+                    focusNode: _taskFocusNode,
+                    minLines: 1,
+                    maxLines: 5,
+                    textCapitalization: TextCapitalization.sentences,
+                    textInputAction: usesSoftKeyboardAction
+                        ? TextInputAction.done
+                        : TextInputAction.newline,
+                    onSubmitted:
+                        usesSoftKeyboardAction ? (_) => _addTask() : null,
+                    decoration: InputDecoration(
+                      hintText: localizeText(
+                        context,
+                        usesSoftKeyboardAction
+                            ? 'add a task…'
+                            : 'add a task…  (enter to add · shift+enter for a new line)',
+                      ),
+                      hintStyle: TextStyle(
+                        color: widget.isPastel
+                            ? theme.custom(_ThemeColour.text) ?? _milkTaskHint
+                            : _editorHintInk(theme),
+                      ),
+                      filled: true,
+                      fillColor: theme.colorScheme.surface,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 15,
+                      ),
+                      border: _copperOutline(
+                        theme,
+                        borderRadius: _pastelRadius(theme),
+                        borderSide: _surfaceSide(theme, composerFrameColor),
+                      ),
+                      enabledBorder: widget.isPastel
+                          ? const _PastelInsetField(
+                              borderRadius:
+                                  BorderRadius.all(Radius.circular(28)))
+                          : _copperOutline(
+                              theme,
+                              borderRadius: _pastelRadius(theme),
+                              borderSide:
+                                  _surfaceSide(theme, composerFrameColor),
+                            ),
+                      focusedBorder: widget.isPastel
+                          ? const _PastelInsetField(
+                              borderRadius:
+                                  BorderRadius.all(Radius.circular(28)),
+                              focused: true)
+                          : _copperOutline(
+                              theme,
+                              borderRadius: _pastelRadius(theme),
+                              borderSide: _surfaceSide(
                                   theme,
-                                  borderRadius: _pastelRadius(theme),
-                                  borderSide:
-                                      _surfaceSide(theme, composerFrameColor),
-                                ),
-                          focusedBorder: widget.isPastel
-                              ? const _PastelInsetField(
-                                  borderRadius:
-                                      BorderRadius.all(Radius.circular(28)),
-                                  focused: true)
-                              : _copperOutline(
-                                  theme,
-                                  borderRadius: _pastelRadius(theme),
-                                  borderSide: _surfaceSide(
-                                      theme, composerFrameColor,
-                                      width: cyberpunk ? 2.5 : 2),
-                                ),
-                        ),
-                      )),
+                                  cyberpunk
+                                      ? _cyberpunkProgressBlue
+                                      : composerFrameColor,
+                                  width: cyberpunk ? 2.5 : 2),
+                            ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -6224,21 +6223,14 @@ class _ChecklistReminderDialogState extends State<_ChecklistReminderDialog>
       }
     }
 
-    final calendar = _usesThemedDayPicker(theme)
-        ? _ThemedDayPicker(
-            key: const ValueKey('checklist-reminder-calendar'),
-            date: _selectedDate,
-            firstDate: DateTime(2000),
-            lastDate: DateTime(2100),
-            onChanged: selectDate,
-          )
-        : CalendarDatePicker(
-            key: const ValueKey('checklist-reminder-calendar'),
-            initialDate: _selectedDate,
-            firstDate: DateTime(2000),
-            lastDate: DateTime(2100),
-            onDateChanged: selectDate,
-          );
+    final calendar = _ThemedDayPicker(
+      key: const ValueKey('checklist-reminder-calendar'),
+      date: _selectedDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      onChanged: selectDate,
+      showWeekNumbers: true,
+    );
     final dialog = _popupAlert(
       context,
       key: const ValueKey('checklist-reminder-dialog'),
@@ -6862,15 +6854,24 @@ class _ChecklistCoverSurround extends StatelessWidget {
       AppTheme.blackMetal => _blackMetalPalette.checklistAccent,
       _ => theme.colorScheme.outline,
     };
-    final side =
-        BorderSide(color: edge, width: appearance == AppTheme.sv ? 3 : 2);
+    final side = BorderSide(
+        color: edge,
+        width: switch (appearance) {
+          AppTheme.cyberpunk => .65,
+          AppTheme.sv => 3,
+          _ => 2,
+        });
     final shape = switch (appearance) {
-      AppTheme.cyberpunk => _cyberpunkBevel.copyWith(side: side),
+      AppTheme.cyberpunk => _CyberpunkCoverFrame(
+          side: side, borderRadius: _cyberpunkBevel.borderRadius),
       AppTheme.sv => _SvFrame(side: side),
       _ => _copperFrame(theme, RoundedRectangleBorder(side: side)),
     };
     final shadow = switch (appearance) {
-      AppTheme.cyberpunk || AppTheme.pixel => [
+      AppTheme.cyberpunk => [
+          BoxShadow(color: edge.withValues(alpha: .14), blurRadius: 5),
+        ],
+      AppTheme.pixel => [
           BoxShadow(color: edge.withValues(alpha: .26), blurRadius: 8),
         ],
       AppTheme.sv => const [
@@ -6891,7 +6892,7 @@ class _ChecklistCoverSurround extends StatelessWidget {
             position: DecorationPosition.foreground,
             decoration: ShapeDecoration(shape: shape),
             child: Padding(
-              padding: const EdgeInsets.all(1),
+              padding: EdgeInsets.all(side.width),
               child: _cyberpunkPanelGrain(context, child),
             ),
           ),

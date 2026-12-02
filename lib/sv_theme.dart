@@ -66,6 +66,14 @@ class _SvLiquidProgress extends CustomPainter {
           Rect.fromLTWH(x + _pixel * 5, _pixel * 2, _pixel * 2, _pixel),
           paint..color = const Color(0xFF8CDBF4));
     }
+    canvas.drawRect(
+      Rect.fromLTRB(math.max(0, head - _pixel * 2), 0, head, size.height),
+      paint..color = const Color(0xFF65C8F6),
+    );
+    canvas.drawRect(
+      Rect.fromLTRB(math.max(0, head - _pixel), 0, head, size.height),
+      paint..color = const Color(0xFFB4E9FA),
+    );
     canvas.restore();
   }
 
@@ -237,8 +245,42 @@ class _SvLandscape extends CustomPainter {
   const _SvLandscape(this.sky);
   final Color sky;
 
+  static const _hills = [
+    (
+      crest: [.73, .675, .646, .662, .706, .725, .688, .638, .632, .661, .716],
+      grass: Color(0xFFA8BE8F),
+      light: Color(0xFFC0CCA0),
+      shade: Color(0xFF98B186),
+    ),
+    (
+      crest: [.755, .738, .748, .78, .789, .754, .731, .744, .785, .801, .785],
+      grass: Color(0xFFA2BA79),
+      light: Color(0xFFBACB91),
+      shade: Color(0xFF92AD72),
+    ),
+    (
+      crest: [.872, .858, .834, .832, .854, .892, .896, .865, .842, .846, .874],
+      grass: Color(0xFFBCC887),
+      light: Color(0xFFD4D79E),
+      shade: Color(0xFFA7BA79),
+    ),
+  ];
+
+  double _ridge(List<double> crest, double x, double height, double pixel) {
+    final position = x * (crest.length - 1);
+    final index = math.min(position.floor(), crest.length - 2);
+    final fraction = position - index;
+    final blend = fraction * fraction * (3 - 2 * fraction);
+    return (ui.lerpDouble(crest[index], crest[index + 1], blend)! *
+                height /
+                pixel)
+            .round() *
+        pixel;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
     final paint = Paint()..isAntiAlias = false;
     final bounds = Offset.zero & size;
     canvas.drawRect(
@@ -256,32 +298,35 @@ class _SvLandscape extends CustomPainter {
         ).createShader(bounds),
     );
     paint.shader = null;
-    final pixel = (size.width / 76).clamp(3.0, 8.0).floorToDouble();
-    // Stepped field banks, drawn at a fixed pixel scale across screen widths.
-    for (var layer = 0; layer < 3; layer++) {
-      paint.color = [
-        const Color(0xFFABC694),
-        const Color(0xFFA8BD78),
-        const Color(0xFFBBC78A),
-      ][layer];
-      final horizon = size.height * (.73 + layer * .075);
+    final pixel = (size.width / 94).clamp(2.0, 7.0).floorToDouble();
+    final random = math.Random(628);
+    canvas.save();
+    canvas.clipRect(bounds);
+    for (final (crest: crest, grass: grass, light: light, shade: shade)
+        in _hills) {
       for (var x = 0.0; x < size.width; x += pixel) {
-        final wave =
-            math.sin(x / size.width * 6.7 + layer * 1.9) * size.height * .048;
-        final top = ((horizon + wave) / pixel).round() * pixel;
-        canvas.drawRect(Rect.fromLTWH(x, top, pixel, size.height - top), paint);
+        final top = _ridge(crest, x / size.width, size.height, pixel);
+        canvas.drawRect(Rect.fromLTRB(x, top, x + pixel, size.height),
+            paint..color = grass);
+        canvas.drawRect(
+            Rect.fromLTWH(x, top, pixel, pixel), paint..color = light);
+        canvas.drawRect(Rect.fromLTWH(x, top + pixel * 3, pixel, pixel),
+            paint..color = shade);
+      }
+      for (var i = 0; i < 110; i++) {
+        final x = (random.nextDouble() * size.width / pixel).floor() * pixel;
+        final ridge = _ridge(crest, x / size.width, size.height, pixel);
+        final y = ridge + (5 + random.nextInt(19)) * pixel;
+        final colour = i % 4 == 0 ? light : shade;
+        canvas.drawRect(Rect.fromLTWH(x, y, (i % 3 + 1) * pixel, pixel),
+            paint..color = colour.withValues(alpha: .68));
+        if (i % 3 == 0) {
+          canvas.drawRect(
+              Rect.fromLTWH(x + pixel, y - pixel, pixel, pixel), paint);
+        }
       }
     }
-    final random = math.Random(628);
-    for (var i = 0; i < 65; i++) {
-      final x = (random.nextDouble() * size.width / pixel).floor() * pixel;
-      final y =
-          (((.88 + random.nextDouble() * .12) * size.height) / pixel).floor() *
-              pixel;
-      paint.color =
-          i % 6 == 0 ? const Color(0xFFECDC9D) : const Color(0x27849450);
-      canvas.drawRect(Rect.fromLTWH(x, y, pixel, pixel / 2), paint);
-    }
+    canvas.restore();
   }
 
   @override

@@ -6,13 +6,12 @@ Widget _cyberpunkOutline(
   ThemeData theme,
   Widget child, {
   ShapeBorder shape = const RoundedRectangleBorder(),
-  FocusNode? focus,
   Color? colour,
 }) {
   if (theme.appearance != AppTheme.cyberpunk) return child;
   return CustomPaint(
     foregroundPainter:
-        _CyberpunkBorderGlow(colour ?? theme.colorScheme.outline, shape, focus),
+        _CyberpunkBorderGlow(colour ?? theme.colorScheme.outline, shape),
     child: child,
   );
 }
@@ -134,16 +133,21 @@ class _CyberpunkInkGrain extends InkFeature {
 }
 
 class _CyberpunkEditorFocus extends StatelessWidget {
-  const _CyberpunkEditorFocus({required this.focus, required this.child});
+  const _CyberpunkEditorFocus({
+    required this.focus,
+    required this.child,
+    this.composer = false,
+  });
 
   final FocusNode focus;
   final Widget child;
+  final bool composer;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     if (theme.appearance != AppTheme.cyberpunk) return child;
-    final edge = theme.colorScheme.outline;
+    final edge = composer ? _cyberpunkRed : theme.colorScheme.outline;
     return ListenableBuilder(
       listenable: focus,
       child: _cyberpunkPanelGrain(context, child),
@@ -155,9 +159,16 @@ class _CyberpunkEditorFocus extends StatelessWidget {
         curve: Curves.easeOut,
         child: child,
         builder: (context, strength, child) => CustomPaint(
-          key: const ValueKey('cyberpunk-note-focus'),
-          foregroundPainter: _CyberpunkEditorEdge(edge,
-              theme.custom(_ThemeColour.borders) ?? _brandYellow, strength),
+          key: ValueKey(
+              composer ? 'cyberpunk-composer-glow' : 'cyberpunk-note-focus'),
+          foregroundPainter: composer
+              ? _CyberpunkBorderGlow(
+                  Color.lerp(edge, _cyberpunkProgressBlue, strength)!,
+                  const RoundedRectangleBorder(),
+                  opacity: .14 + strength * .64,
+                )
+              : _CyberpunkEditorEdge(edge,
+                  theme.custom(_ThemeColour.borders) ?? _brandYellow, strength),
           child: child,
         ),
       ),
@@ -203,26 +214,42 @@ class _CyberpunkEditorEdge extends CustomPainter {
 }
 
 class _CyberpunkBorderGlow extends CustomPainter {
-  const _CyberpunkBorderGlow(this.colour, this.shape, this.focus)
-      : super(repaint: focus);
+  const _CyberpunkBorderGlow(this.colour, this.shape, {this.opacity = .24});
 
   final Color colour;
   final ShapeBorder shape;
-  final FocusNode? focus;
+  final double opacity;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.shortestSide < 2) return;
     final edge = shape.getOuterPath((Offset.zero & size).deflate(1));
-    final focused = focus?.hasFocus ?? false;
-    canvas.drawPath(edge, _cyberpunkGlowPaint(colour, focused ? .78 : .24));
+    canvas.drawPath(edge, _cyberpunkGlowPaint(colour, opacity));
   }
 
   @override
   bool shouldRepaint(_CyberpunkBorderGlow oldDelegate) =>
       oldDelegate.colour != colour ||
       oldDelegate.shape != shape ||
-      oldDelegate.focus != focus;
+      oldDelegate.opacity != opacity;
+}
+
+class _CyberpunkCoverFrame extends BeveledRectangleBorder {
+  const _CyberpunkCoverFrame(
+      {required super.side, required super.borderRadius});
+
+  double get topWidth => side.width * 2;
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    super.paint(canvas, rect, textDirection: textDirection);
+    if (rect.isEmpty) return;
+    canvas.drawRect(
+      Rect.fromLTWH(
+          rect.left, rect.top, rect.width, math.min(topWidth, rect.height)),
+      Paint()..color = side.color,
+    );
+  }
 }
 
 Paint _cyberpunkGlowPaint(Color colour, double opacity) => Paint()

@@ -396,7 +396,10 @@ void main() {
     expect((face.shape as OutlinedBorder).side.color, const Color(0xFF764330));
     await _tap(tester, _key('checklist-reminder-button'));
     final dateCalendar = _key('checklist-reminder-calendar');
-    final day = find.descendant(of: dateCalendar, matching: find.text('15'));
+    final day = find.descendant(
+        of: find.descendant(
+            of: dateCalendar, matching: find.widgetWithText(TextButton, '15')),
+        matching: find.text('15'));
     expect(tester.widget<Text>(day).style!.fontSize, 20);
     final popup = tester.widget<AlertDialog>(_key('checklist-reminder-dialog'));
     expect(popup.shape, theme.dialogTheme.shape);

@@ -2,7 +2,7 @@
 
 I made CHECKLIST so I could keep a short to-do list and a longer note together. A task like “call the garage” can have a reminder on the list and a note underneath with the phone number and everything I need to ask. The lists, notes and photos live on your phone. You can use it offline, including reading text from a photo.
 
-**[Download CHECKLIST for Android](https://github.com/akosnemes-art/checklist_app/releases/download/v0.6.3/checklist-0.6.3-android.apk)** · [All releases](https://github.com/akosnemes-art/checklist_app/releases)
+**[Download CHECKLIST for Android](https://github.com/akosnemes-art/checklist_app/releases/download/v0.6.3-build78/checklist-0.6.3-build78-android.apk)** · [All releases](https://github.com/akosnemes-art/checklist_app/releases)
 
 ## Install and update
 
@@ -32,6 +32,8 @@ In **Settings → themes**, choose Boi, Pencil, Blue milk, Copper, Black Metal, 
 To move to another phone, use **Settings → import / export** to save a JSON backup. It includes checklists, reminders, notes, categories and task-to-note links. Import asks before replacing the lists on the destination phone. Add cover photos again after the move.
 
 ## What changed in 0.6.3
+
+Build 78 adds ISO week numbers to the calendar and reminder picker and starts the weekly view on Monday. It also softens the Cyberpunk backdrop and updates the cover and task input frames. Scribble Valley has layered pixel-art hills, matching Notes and Checklist sidebar rows, and a brighter leading edge on its water progress bar. [Build 78 release notes](https://github.com/akosnemes-art/checklist_app/releases/tag/v0.6.3-build78)
 
 The calendar highlights today and the selected date in the active theme. The week view lists days vertically, and tasks and events can include a note, a start time, and an optional alarm. Android uses the system alarm sound for checklist reminders and calendar alarms. The release also includes the updated launcher artwork and finishes for Cyberpunk, Pixel, Copper, and Scribble Valley. [Release notes](https://github.com/akosnemes-art/checklist_app/releases/tag/v0.6.3)
 

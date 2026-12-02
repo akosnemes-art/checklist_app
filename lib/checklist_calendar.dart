@@ -137,7 +137,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
   void _selectDay(DateTime day) {
     setState(() {
       _anchor = day;
-      _anchorWeekday = _weekdayOffset(day);
+      _anchorWeekday = day.weekday - DateTime.monday;
       _selectedDay = day;
     });
     _rememberPosition();
@@ -269,17 +269,12 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
     }
   }
 
-  int _weekdayOffset(DateTime date) => (date.weekday % 7 - _firstWeekday) % 7;
-
-  DateTime _weekStart(DateTime date) =>
-      DateUtils.addDaysToDate(date, -_weekdayOffset(date));
-
   int _daysBetween(DateTime first, DateTime last) =>
       DateTime.utc(last.year, last.month, last.day)
           .difference(DateTime.utc(first.year, first.month, first.day))
           .inDays;
 
-  DateTime get _firstWeek => _weekStart(_firstDate);
+  DateTime get _firstWeek => calendarWeekStart(_firstDate);
 
   int _pageFor(DateTime date) => switch (_view) {
         _CalendarView.week => _daysBetween(_firstWeek, date) ~/ 7,
@@ -298,7 +293,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
 
   void _resetPages() {
     final oldPages = _pages;
-    _anchorWeekday = _weekdayOffset(_anchor);
+    _anchorWeekday = _anchor.weekday - DateTime.monday;
     _pages = PageController(initialPage: _pageFor(_anchor), keepPage: false);
     if (oldPages != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => oldPages.dispose());
@@ -333,19 +328,27 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
 
   String _heading(MaterialLocalizations labels) => switch (_view) {
         _CalendarView.month => labels.formatMonthYear(_anchor),
-        _CalendarView.week =>
-          '${labels.formatShortDate(_weekStart(_anchor))} – ${labels.formatShortDate(DateUtils.addDaysToDate(_weekStart(_anchor), 6))}',
+        _CalendarView.week => _weekHeading(labels),
         _CalendarView.year => _pickingYearMonths
             ? labels.formatYear(_anchor)
             : '${labels.formatYear(_dateFor(_pageFor(_anchor)))}–${labels.formatYear(DateTime(math.min(9999, _dateFor(_pageFor(_anchor)).year + _yearsPerPage - 1)))}',
       };
+
+  String _weekHeading(MaterialLocalizations labels) {
+    final start = calendarWeekStart(_anchor);
+    final end = DateUtils.addDaysToDate(start, 6);
+    final week = _calendarWeekLabel(context, start);
+    return '$week · ${labels.formatShortDate(start)} – ${labels.formatShortDate(end.isAfter(_lastDate) ? _lastDate : end)}';
+  }
 
   Widget _periodGrid(BuildContext context, int index) {
     final labels = MaterialLocalizations.of(context);
     final period = _dateFor(index);
     final monthName =
         DateFormat.MMMM(Localizations.localeOf(context).toString());
-    if (_view == _CalendarView.week) return _weekBreakdown(_weekStart(period));
+    if (_view == _CalendarView.week) {
+      return _weekBreakdown(calendarWeekStart(period));
+    }
 
     if (_view == _CalendarView.month) {
       final offset =
@@ -473,18 +476,28 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          labels.formatFullDate(day),
-                          key: day == _today
-                              ? const ValueKey('calendar-today-badge')
-                              : null,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: day == _today &&
-                                    theme.appearance == AppTheme.cyberpunk
-                                ? _brandYellow
-                                : null,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                labels.formatFullDate(day),
+                                key: day == _today
+                                    ? const ValueKey('calendar-today-badge')
+                                    : null,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  color: day == _today &&
+                                          theme.appearance == AppTheme.cyberpunk
+                                      ? _brandYellow
+                                      : null,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            SizedBox(
+                                width: 18,
+                                child: _calendarWeekBadge(context, day)),
+                          ],
                         ),
                         if (_items(day) case final items?) ...[
                           for (final entry in items.scheduled)
@@ -519,7 +532,8 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
     final material = MaterialLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
     final weekdayName = DateFormat.E(locale);
-    final weekStart = _weekStart(_anchor);
+    final weekdayStart = DateUtils.addDaysToDate(
+        _anchor, -((_anchor.weekday % 7 - _firstWeekday) % 7));
     final heading = _heading(material);
     final titleStyle = theme.textTheme.headlineSmall?.copyWith(
       color: cyberpunk ? _cyberpunkCalendarEdge(theme) : null,
@@ -530,7 +544,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
     final weekView = _view == _CalendarView.week;
     final dayLabels = [
       for (var i = 0; i < 7; i++)
-        weekdayName.format(DateUtils.addDaysToDate(weekStart, i)),
+        weekdayName.format(DateUtils.addDaysToDate(weekdayStart, i)),
     ];
     final pages = _pages!;
 
@@ -895,6 +909,35 @@ const _cyberpunkCalendarBevel = BeveledRectangleBorder(
 Key _calendarDayKey(DateTime day) =>
     ValueKey('calendar-day-${day.year}-${day.month}-${day.day}');
 
+String _calendarWeekLabel(BuildContext context, DateTime date) => localizeText(
+      context,
+      'week {number}',
+      {
+        'number': MaterialLocalizations.of(context)
+            .formatDecimal(calendarWeekNumber(date))
+      },
+    );
+
+Widget _calendarWeekBadge(BuildContext context, DateTime date,
+    {bool reminder = false}) {
+  final theme = Theme.of(context);
+  return FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: reminder ? Alignment.centerLeft : AlignmentDirectional.topEnd,
+    child: Text(
+      MaterialLocalizations.of(context).formatDecimal(calendarWeekNumber(date)),
+      key: ValueKey(
+          '${reminder ? 'reminder' : 'calendar'}-week-number-${calendarDateText(date)}'),
+      semanticsLabel: _calendarWeekLabel(context, date),
+      style: theme.textTheme.labelSmall?.copyWith(
+        color: theme.colorScheme.primary,
+        fontSize: reminder ? 11 : 9,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+}
+
 String? _calendarEntryTime(
     BuildContext context, CalendarEntry entry, DateTime day) {
   final minutes = entry.minuteOfDay;
@@ -1180,6 +1223,7 @@ class _CalendarCell extends StatelessWidget {
       onTap: onPressed,
       label: [
         labels.formatFullDate(day),
+        _calendarWeekLabel(context, day),
         if (today) labels.currentDateLabel,
         ...scheduled
             .where((entry) => entry.start != entry.end)
@@ -1203,35 +1247,52 @@ class _CalendarCell extends StatelessWidget {
                     26.0,
                     math.max(1,
                         size.maxHeight - bandSpace - (showMarkers ? 16 : 10))),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: DecoratedBox(
-                    key: today ? const ValueKey('calendar-today-badge') : null,
-                    decoration: BoxDecoration(
-                      color: today && !outlinedToday ? todayInk : null,
-                      border:
-                          outlinedToday ? Border.all(color: todayInk) : null,
-                      borderRadius: _pastelRadius(theme),
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: today ? 5 : 0),
-                      child: Text(
-                        labels.formatDecimal(day.day),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: outlinedToday
-                              ? todayInk
-                              : today
-                                  ? _contrastingInk(todayInk)
-                                  : null,
-                          fontWeight: FontWeight.w700,
-                          fontStyle: theme.appearance == AppTheme.cyberpunk
-                              ? FontStyle.italic
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: DecoratedBox(
+                          key: today
+                              ? const ValueKey('calendar-today-badge')
                               : null,
+                          decoration: BoxDecoration(
+                            color: today && !outlinedToday ? todayInk : null,
+                            border: outlinedToday
+                                ? Border.all(color: todayInk)
+                                : null,
+                            borderRadius: _pastelRadius(theme),
+                          ),
+                          child: Padding(
+                            padding:
+                                EdgeInsets.symmetric(horizontal: today ? 5 : 0),
+                            child: Text(
+                              labels.formatDecimal(day.day),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: outlinedToday
+                                    ? todayInk
+                                    : today
+                                        ? _contrastingInk(todayInk)
+                                        : null,
+                                fontWeight: FontWeight.w700,
+                                fontStyle:
+                                    theme.appearance == AppTheme.cyberpunk
+                                        ? FontStyle.italic
+                                        : null,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                    SizedBox(
+                      width: math.min(
+                          14.0, math.max(0.0, size.maxWidth - 10) * .4),
+                      child: _calendarWeekBadge(context, day),
+                    ),
+                  ],
                 ),
               ),
               if (enoughSpace && titles.isNotEmpty)
