@@ -14,7 +14,7 @@ regression test for every approved visual or interaction change.
 ## Product identity and release policy
 
 - Product name: **CHECKLIST**.
-- Current source version: **0.6.3** (Dart version `0.6.3`). The Flutter build number may increase for
+- Current source version: **0.6.4** (Dart version `0.6.4`). The Flutter build number may increase for
   rebuilt APKs, but the public version must not change without explicit user
   approval.
 - Android application ID: `com.gather.checklist`.
@@ -260,7 +260,7 @@ rely on the palette positions.
 
 ## Calendar
 
-- The unframed sidebar calendar button aligns with the filter in both
+- The unframed sidebar calendar and Finance buttons share a row centred over the filter in both
   workspaces. It opens the full-screen calendar at the last date and view,
   including a year's month grid or a scrolled week. Back returns to the
   originating workspace.
@@ -278,7 +278,10 @@ rely on the palette positions.
   the finger, and the heading
   follows the page that occupies most of the viewport. Years are shown in
   groups of twelve. A year opens its month grid, and a month opens its days.
-  Dates and the first weekday in the month view follow the selected language.
+  The month grid starts on Monday in every language. Weekday labels and dates
+  follow the selected language. The calendar three-dot menu has a persistent
+  `week numbers` toggle, enabled by default, that also controls reminder week
+  numbers. Turning it off leaves Monday as the first weekday.
   Today and the selected date have distinct theme-specific treatments. Cyberpunk
   highlights today with a slim yellow frame and uses a red frame with a
   15%-opacity holographic wall on the selected day. Blue milk has raised cards.
@@ -310,6 +313,41 @@ rely on the palette positions.
   `open it` selects the corresponding checklist. The `add task or event` and
   `add new checklist` actions are subtly raised. The latter opens the
   existing checklist naming dialog for that date. Cancelling creates nothing.
+
+## Finance
+
+- The unframed Material Symbols finance icon sits beside the calendar shortcut
+  in both sidebars and opens a full-screen Finance workspace.
+- The ledger is entirely offline. The bottom menu starts with a 44 dp-wide
+  Back control that spans the row height and returns to the originating workspace, followed by
+  Transactions, Stats and Settings. Transactions has a bottom-right floating
+  plus and a segmented bar for daily, calendar, monthly, total and notes.
+  Horizontal swipes slide between these views and respect reduced motion.
+  The calendar stretches to just above the add button and displays individual
+  income amounts in each day. An ellipsis indicates additional amounts.
+  The toolbar puts the year below the month when the date needs two lines.
+  Scribble Valley uses a wood frame on the add button. Search, filters and
+  starred entries stay available.
+- Users can add, edit and delete income, expenses and transfers with date, time,
+  account, category, notes, tags, description and an optional receipt thumbnail.
+  New records default to the current local day. Editing keeps the saved date.
+  Compact dropdowns share a control height with the amount calculator and
+  category dropdown. Finance switches use the current theme's shapes and colours.
+  The amount field supports calculator input. Monthly repeats and instalments
+  create a finite series of dated records. Instalments split the exact total.
+- Finance Settings manages currency, local accounts, and category order and
+  visibility. Optional subcategories use an existing category as a parent.
+  Account balances use opening entries and posted activity. Transfers move
+  balances between accounts and are excluded from income and expense charts.
+- Stats shows income or expenses as a labelled category pie. The two selectors
+  each occupy half of a bar across the top of the pie frame. The yearly view
+  compares monthly income and expenses, marks the highest spending month or
+  months, and shows the year-end balance trend.
+- A month can have an overall spending limit and individual category limits.
+  Limits show spending, remaining amounts and overruns. Finance uses integer
+  minor units and one currency, which can be chosen while the ledger is empty.
+- Full local backups include finance records and budgets. Restoring an older
+  backup without finance data preserves the existing ledger.
 
 ## Notes mode
 
@@ -428,7 +466,8 @@ rely on the palette positions.
   page and centred Ko-fi symbol use the active theme's frames and typography.
   The website button and the author's email link are stacked below the symbol.
   The elements have more vertical space on taller screens, and the message
-  ends with a small heart emoji.
+  ends with a small heart emoji. Scribble Valley frames the message with a
+  wooden hanging picture frame.
   It loads the widget on demand over HTTPS, rejects invalid certificates, and
   offers a direct browser link for completing checkout. The widget has no
   access to Checklist content or to a native JavaScript bridge.
@@ -585,6 +624,8 @@ backward-compatible decoding:
 - `checklist.calendarPosition.v1`
 - `checklist.calendarEntries.v1`
 - `checklist.calendarPalette.v1`
+- `checklist.calendarWeekNumbers.v1`
+- `checklist.finance.v1`
 - `checklist.selectedProject.v1`
 - `checklist.heartAnimation.v1`
 - `checklist.notes.v1`
@@ -623,6 +664,9 @@ deletion must remain restricted to the app-owned support directory.
 - `lib/app_version.dart`: public version and internal build number.
 - `lib/checklist_calendar.dart`: week and month grids, year drill-down, day
   agendas, priority markers, and calendar file actions.
+- `lib/finance_workspace.dart`, `lib/finance_forms.dart`, `lib/finance_charts.dart`,
+  `lib/finance_settings.dart` and
+  `lib/models/finance.dart`: the offline ledger, monthly budgeting and charts.
 - `lib/calendar_entry_dialog.dart`: task and event editor.
 - `lib/calendar_ranges.dart`: calendar row packing and multi-day bars.
 - `lib/calendar_colours.dart`: theme swatches and calendar colour editor.
@@ -677,8 +721,8 @@ deletion must remain restricted to the app-owned support directory.
 
 ## Current verification baseline
 
-- Verified local Android APK: version 0.6.3 internal build `80`.
-- Current source baseline: 196 passing Flutter tests and clean static analysis.
+- Verified local Android APK: version 0.6.4 internal build `84`.
+- Current source baseline: 204 passing Flutter tests and clean static analysis.
   The iPhone target has passed source checks and still needs an Xcode build and
   physical-device verification. The two JVM typography tests and bounded image-input test passed for build 64. The APK includes camera-based cover
   capture, offline PaddleOCR, exact Android checklist and calendar alarms,

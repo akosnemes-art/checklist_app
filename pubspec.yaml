@@ -1,7 +1,7 @@
 name: checklist_app
 description: A local-first checklist and notes app for Android and iPhone.
 publish_to: 'none'
-version: 0.6.3+80
+version: 0.6.4+84
 
 environment:
   sdk: '>=3.6.0 <4.0.0'

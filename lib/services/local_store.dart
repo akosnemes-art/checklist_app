@@ -11,6 +11,7 @@ import '../app_version.dart';
 import '../models/calendar_backup.dart';
 import '../models/calendar_entry.dart';
 import '../models/checklist_project.dart';
+import '../models/finance.dart';
 import '../models/note.dart';
 
 class ChecklistBackup {
@@ -21,6 +22,7 @@ class ChecklistBackup {
     required this.selectedProjectId,
     required this.selectedNoteId,
     this.calendarEntries = const [],
+    this.finance,
   });
 
   final List<ChecklistProject> projects;
@@ -29,6 +31,7 @@ class ChecklistBackup {
   final String? selectedProjectId;
   final String? selectedNoteId;
   final List<CalendarEntry> calendarEntries;
+  final FinanceLedger? finance;
 
   Map<String, Object?> toJson() => {
         'format': 'checklist-backup',
@@ -38,6 +41,7 @@ class ChecklistBackup {
         'noteCategories': noteCategories.map((c) => c.toJson()).toList(),
         'selectedProjectId': selectedProjectId,
         'selectedNoteId': selectedNoteId,
+        if (finance case final ledger?) 'finance': ledger.toJson(),
         'calendarEntries':
             calendarEntries.map((entry) => entry.toJson()).toList(),
       };
@@ -64,6 +68,33 @@ class LocalStore {
   static const _calendarPositionKey = 'checklist.calendarPosition.v1';
   static const _calendarEntriesKey = 'checklist.calendarEntries.v1';
   static const _calendarPaletteKey = 'checklist.calendarPalette.v1';
+  static const _calendarWeekNumbersKey = 'checklist.calendarWeekNumbers.v1';
+  static const _financeKey = 'checklist.finance.v1';
+
+  Future<bool> loadCalendarWeekNumbers() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_calendarWeekNumbersKey) ?? true;
+  }
+
+  Future<void> saveCalendarWeekNumbers(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!await prefs.setBool(_calendarWeekNumbersKey, enabled)) {
+      throw StateError('Could not save calendar settings.');
+    }
+  }
+
+  Future<FinanceLedger?> loadFinance() async {
+    final prefs = await SharedPreferences.getInstance();
+    final data = prefs.getString(_financeKey);
+    return data == null ? null : FinanceLedger.fromJson(jsonDecode(data));
+  }
+
+  Future<void> saveFinance(FinanceLedger ledger) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!await prefs.setString(_financeKey, jsonEncode(ledger.toJson()))) {
+      throw StateError('Could not save finance data.');
+    }
+  }
 
   Future<List<int?>> loadCalendarPalette() async {
     final preferences = await SharedPreferences.getInstance();
@@ -263,6 +294,7 @@ class LocalStore {
       loadSelectedProjectId(),
       loadSelectedNoteId(),
       loadCalendarEntries(),
+      loadFinance(),
     ]);
     final backup = ChecklistBackup(
       projects: results[0]! as List<ChecklistProject>,
@@ -271,6 +303,7 @@ class LocalStore {
       selectedProjectId: results[3] as String?,
       selectedNoteId: results[4] as String?,
       calendarEntries: results[5]! as List<CalendarEntry>,
+      finance: results[6] as FinanceLedger?,
     );
     final payload = {
       ...backup.toJson(),
@@ -344,6 +377,9 @@ class LocalStore {
       calendarEntries: decoded.containsKey('calendarEntries')
           ? decodeCalendarEntries(decoded['calendarEntries'])
           : const [],
+      finance: decoded.containsKey('finance')
+          ? FinanceLedger.fromJson(decoded['finance'])
+          : null,
       selectedProjectId: projects.any((item) => item.id == selectedProjectId)
           ? selectedProjectId
           : projects.first.id,
@@ -377,6 +413,7 @@ class LocalStore {
       saveProjects(backup.projects),
       saveNotes(backup.notes),
       saveCalendarEntries(backup.calendarEntries),
+      if (backup.finance case final ledger?) saveFinance(ledger),
       saveNoteCategories(backup.noteCategories),
       saveSelectedProjectId(
         backup.selectedProjectId ?? backup.projects.first.id,

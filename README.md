@@ -2,7 +2,7 @@
 
 I made CHECKLIST so I could keep a short to-do list and a longer note together. A task like “call the garage” can have a reminder on the list and a note underneath with the phone number and everything I need to ask. The lists, notes and photos live on your phone. You can use it offline, including reading text from a photo.
 
-**[Download CHECKLIST for Android](https://github.com/akosnemes-art/checklist_app/releases/download/v0.6.3-build80/checklist-0.6.3-build80-android.apk)** · [All releases](https://github.com/akosnemes-art/checklist_app/releases)
+**[Download CHECKLIST for Android](https://github.com/akosnemes-art/checklist_app/releases/download/v0.6.4/checklist-0.6.4-android.apk)** · [All releases](https://github.com/akosnemes-art/checklist_app/releases)
 
 ## Install and update
 
@@ -25,6 +25,10 @@ Notes save as you type. Use **B**, *i* and **U** to format a selection or the te
 
 Tap **+** beside the category button to turn a picture into editable text. Android recognises English and Hungarian offline and picks up some bold, italic and underlined text. The Notes camera also recognises web addresses and QR links. Tap outside the editor to open a link. When a note contains a web link, the globe beside **B** shows your saved links and any previews captured if you're online. No data about you gets captured by the app.
 
+## Track a budget
+
+Open Finance from the sidebar next to Calendar. Use **+** to add income, expenses, or transfers. Swipe between transaction views, tap a calendar day to see its entries, and open **Stats** for category and yearly charts. Accounts, budgets, and transactions stay on the device and are included in app backups.
+
 ## Make it yours
 
 In **Settings → themes**, you can choose any of the themes and customise it for your liking. Tap **customise** under your selection to change its colours. The app has multiple language support: English, Hungarian, French, Czech, German and Simplified Chinese. They are located at **Settings → language**.
@@ -37,7 +41,9 @@ If you would like to help me to make the app beter, please send me an email to a
 
 ## Support CHECKLIST
 
-Me and my partner Lydia would love to connect our lives together, but I'm living in England and she lives in Australia. The cheapest visa costs AU$12000 and we are both poor so if you like the app please consider donating. Thank you kindly!
+Hi. Its Akos and Lydia here. We are a couple and currently living far apart. Akos in England and Lydia is in Australia. For our love to be together we have a final problem to tackle which is the partnership visa costs. We are not high earners and we are looking for ways to seek founds and this is why we are here sharing our talent with you as a well deserved thank you for your support!
+
+💕
 
 Choose **Settings → donate** in the app or [Support me on Ko-fi](https://ko-fi.com/akosnemes).
 

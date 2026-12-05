@@ -11,7 +11,7 @@ enum _CalendarView {
   final String label;
 }
 
-enum _CalendarFileAction { export, import }
+enum _CalendarMenuAction { export, import, weekNumbers }
 
 class _CalendarItems {
   final entries = <ChecklistProject>[];
@@ -33,6 +33,7 @@ class _ChecklistCalendar extends StatefulWidget {
     required this.initialView,
     required this.initialDate,
     required this.initialYearMonths,
+    required this.showWeekNumbers,
     required this.onPositionChanged,
     required this.onImportProjects,
     required this.saveEntries,
@@ -44,6 +45,7 @@ class _ChecklistCalendar extends StatefulWidget {
   final _CalendarView initialView;
   final DateTime? initialDate;
   final bool initialYearMonths;
+  final bool showWeekNumbers;
   final void Function(_CalendarView, DateTime, bool) onPositionChanged;
   final Future<void> Function(List<ChecklistProject>) onImportProjects;
   final Future<void> Function(List<CalendarEntry>) saveEntries;
@@ -68,7 +70,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
   List<CalendarEntry> get _entries => _entryList.value;
   bool _busy = false;
   PageController? _pages;
-  late int _firstWeekday;
+  late bool _showWeekNumbers = widget.showWeekNumbers;
   late int _anchorWeekday;
   final _days = <DateTime, _CalendarItems>{};
   final _months = <DateTime, _CalendarItems>{};
@@ -76,6 +78,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
   @override
   void initState() {
     super.initState();
+    _resetPages();
     _indexProjects();
     _watchToday();
   }
@@ -87,16 +90,6 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
       setState(() => _today = DateUtils.dateOnly(DateTime.now()));
       _watchToday();
     });
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final firstWeekday = MaterialLocalizations.of(context).firstDayOfWeekIndex;
-    if (_pages == null || firstWeekday != _firstWeekday) {
-      _firstWeekday = firstWeekday;
-      _resetPages();
-    }
   }
 
   @override
@@ -196,12 +189,16 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
   void _message(String text) => ScaffoldMessenger.of(context)
       .showSnackBar(SnackBar(content: AppText(text)));
 
-  Future<void> _transfer(_CalendarFileAction action) async {
+  Future<void> _selectMenuAction(_CalendarMenuAction action) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
       switch (action) {
-        case _CalendarFileAction.export:
+        case _CalendarMenuAction.weekNumbers:
+          final enabled = !_showWeekNumbers;
+          await widget.store.saveCalendarWeekNumbers(enabled);
+          if (mounted) setState(() => _showWeekNumbers = enabled);
+        case _CalendarMenuAction.export:
           final destination = await FilePicker.saveFile(
             fileName: 'checklist-calendar-${calendarDateText(_today)}.json',
             bytes: CalendarBackup(_entries, widget.projects).encode(),
@@ -209,7 +206,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
             dialogTitle: localizeText(context, 'export calendar'),
           );
           if (mounted && destination != null) _message('Calendar exported.');
-        case _CalendarFileAction.import:
+        case _CalendarMenuAction.import:
           final file = await FilePicker.pickFile(
             type: FileType.custom,
             allowedExtensions: const ['json'],
@@ -260,9 +257,12 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
       }
     } catch (_) {
       if (mounted) {
-        _message(action == _CalendarFileAction.import
-            ? 'Could not import calendar.'
-            : 'Could not export calendar.');
+        _message(switch (action) {
+          _CalendarMenuAction.import => 'Could not import calendar.',
+          _CalendarMenuAction.export => 'Could not export calendar.',
+          _CalendarMenuAction.weekNumbers =>
+            'Could not save calendar settings.',
+        });
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -337,8 +337,11 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
   String _weekHeading(MaterialLocalizations labels) {
     final start = calendarWeekStart(_anchor);
     final end = DateUtils.addDaysToDate(start, 6);
-    final week = _calendarWeekLabel(context, start);
-    return '$week · ${labels.formatShortDate(start)} – ${labels.formatShortDate(end.isAfter(_lastDate) ? _lastDate : end)}';
+    final range = '${labels.formatShortDate(start)} – '
+        '${labels.formatShortDate(end.isAfter(_lastDate) ? _lastDate : end)}';
+    return _showWeekNumbers
+        ? '${_calendarWeekLabel(context, start)} · $range'
+        : range;
   }
 
   Widget _periodGrid(BuildContext context, int index) {
@@ -351,8 +354,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
     }
 
     if (_view == _CalendarView.month) {
-      final offset =
-          DateUtils.firstDayOffset(period.year, period.month, labels);
+      final offset = period.weekday - DateTime.monday;
       final dates = [
         for (var i = 0; i < offset; i++) null,
         for (var i = 1;
@@ -396,6 +398,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
                   selected: date == _selectedDay,
                   items: _items(date),
                   rangeLanes: lanes,
+                  showWeekNumbers: _showWeekNumbers,
                   onPressed: () => _openDay(date),
                 ));
         }
@@ -494,9 +497,10 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
                                 ),
                               ),
                             ),
-                            SizedBox(
-                                width: 18,
-                                child: _calendarWeekBadge(context, day)),
+                            if (_showWeekNumbers)
+                              SizedBox(
+                                  width: 18,
+                                  child: _calendarWeekBadge(context, day)),
                           ],
                         ),
                         if (_items(day) case final items?) ...[
@@ -532,8 +536,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
     final material = MaterialLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
     final weekdayName = DateFormat.E(locale);
-    final weekdayStart = DateUtils.addDaysToDate(
-        _anchor, -((_anchor.weekday % 7 - _firstWeekday) % 7));
+    final weekdayStart = calendarWeekStart(_anchor);
     final heading = _heading(material);
     final titleStyle = theme.textTheme.headlineSmall?.copyWith(
       color: cyberpunk ? _cyberpunkCalendarEdge(theme) : null,
@@ -620,23 +623,30 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
                   const SizedBox(width: 5),
                   _calendarHeaderFrame(
                     theme,
-                    _SettingsMenu<_CalendarFileAction>(
+                    _SettingsMenu<_CalendarMenuAction>(
                       iconKey: const ValueKey('calendar-view-settings'),
                       dimension: _calendarButtonSize,
                       iconSize: _calendarIconSize,
                       colour: _calendarIconColour(theme),
                       showPastelFace: false,
                       tooltip: localizeText(context, 'calendar settings'),
-                      onSelected: _transfer,
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(
+                      onSelected: _selectMenuAction,
+                      itemBuilder: (context) => [
+                        _appCheckedMenuItem(
+                          context,
+                          key: const ValueKey('calendar-week-numbers'),
+                          value: _CalendarMenuAction.weekNumbers,
+                          checked: _showWeekNumbers,
+                          child: const AppText('week numbers'),
+                        ),
+                        const PopupMenuItem(
                           key: ValueKey('calendar-export'),
-                          value: _CalendarFileAction.export,
+                          value: _CalendarMenuAction.export,
                           child: AppText('export calendar'),
                         ),
-                        PopupMenuItem(
+                        const PopupMenuItem(
                           key: ValueKey('calendar-import'),
-                          value: _CalendarFileAction.import,
+                          value: _CalendarMenuAction.import,
                           child: AppText('import calendar'),
                         ),
                       ],
@@ -690,7 +700,7 @@ class _ChecklistCalendarState extends State<_ChecklistCalendar> {
                             cyberpunk
                                 ? dayLabels[i].toUpperCase()
                                 : material
-                                    .narrowWeekdays[(i + _firstWeekday) % 7],
+                                    .narrowWeekdays[(i + DateTime.monday) % 7],
                             semanticsLabel: dayLabels[i],
                             textAlign: TextAlign.center,
                             maxLines: 1,
@@ -1190,6 +1200,7 @@ class _CalendarCell extends StatelessWidget {
     required this.items,
     required this.onPressed,
     required this.rangeLanes,
+    required this.showWeekNumbers,
   });
 
   final DateTime day;
@@ -1198,6 +1209,7 @@ class _CalendarCell extends StatelessWidget {
   final _CalendarItems? items;
   final VoidCallback onPressed;
   final int rangeLanes;
+  final bool showWeekNumbers;
 
   @override
   Widget build(BuildContext context) {
@@ -1223,7 +1235,7 @@ class _CalendarCell extends StatelessWidget {
       onTap: onPressed,
       label: [
         labels.formatFullDate(day),
-        _calendarWeekLabel(context, day),
+        if (showWeekNumbers) _calendarWeekLabel(context, day),
         if (today) labels.currentDateLabel,
         ...scheduled
             .where((entry) => entry.start != entry.end)
@@ -1287,11 +1299,12 @@ class _CalendarCell extends StatelessWidget {
                         ),
                       ),
                     ),
-                    SizedBox(
-                      width: math.min(
-                          14.0, math.max(0.0, size.maxWidth - 10) * .4),
-                      child: _calendarWeekBadge(context, day),
-                    ),
+                    if (showWeekNumbers)
+                      SizedBox(
+                        width: math.min(
+                            14.0, math.max(0.0, size.maxWidth - 10) * .4),
+                        child: _calendarWeekBadge(context, day),
+                      ),
                   ],
                 ),
               ),

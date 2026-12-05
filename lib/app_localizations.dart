@@ -749,14 +749,524 @@ const _calendarTranslations =
   ),
 };
 
+const _financeTranslations = <String, (String, String, String, String, String)>{
+  'finance': ('pénzügyek', 'finances', 'finance', 'Finanzen', '财务'),
+  'week numbers': (
+    'hetek számai',
+    'numéros de semaine',
+    'čísla týdnů',
+    'Kalenderwochen',
+    '周数'
+  ),
+  'Could not save calendar settings.': (
+    'Nem sikerült menteni a naptárbeállításokat.',
+    'Impossible d’enregistrer les paramètres du calendrier.',
+    'Nastavení kalendáře se nepodařilo uložit.',
+    'Kalendereinstellungen konnten nicht gespeichert werden.',
+    '无法保存日历设置。'
+  ),
+  'Added offline Finance, Monday-first months and a week-number switch.': (
+    'Új offline Pénzügyek, hétfővel kezdődő hónapnézet és kapcsolható hétszámok.',
+    'Finances hors ligne, mois commençant le lundi et numéros de semaine réglables.',
+    'Offline finance, měsíce od pondělí a přepínač čísel týdnů.',
+    'Offline-Finanzen, Monatsansicht ab Montag und umschaltbare Kalenderwochen.',
+    '新增离线财务、周一开始的月视图和周数开关。'
+  ),
+  'activity': ('tételek', 'opérations', 'transakce', 'Buchungen', '交易'),
+  'budgets': ('költségkeretek', 'budgets', 'rozpočty', 'Budgets', '预算'),
+  'charts': ('diagramok', 'graphiques', 'grafy', 'Diagramme', '图表'),
+  'currency': ('pénznem', 'devise', 'měna', 'Währung', '币种'),
+  'income': ('bevétel', 'revenu', 'příjem', 'Einnahmen', '收入'),
+  'expenses': ('kiadások', 'dépenses', 'výdaje', 'Ausgaben', '支出'),
+  'expense': ('kiadás', 'dépense', 'výdaj', 'Ausgabe', '支出'),
+  'balance': ('egyenleg', 'solde', 'zůstatek', 'Saldo', '结余'),
+  'add transaction': (
+    'tétel hozzáadása',
+    'ajouter une opération',
+    'přidat transakci',
+    'Buchung hinzufügen',
+    '添加交易'
+  ),
+  'edit transaction': (
+    'tétel szerkesztése',
+    'modifier l’opération',
+    'upravit transakci',
+    'Buchung bearbeiten',
+    '编辑交易'
+  ),
+  'transaction options': (
+    'tételbeállítások',
+    'options de l’opération',
+    'možnosti transakce',
+    'Buchungsoptionen',
+    '交易选项'
+  ),
+  'Delete transaction?': (
+    'Törlöd a tételt?',
+    'Supprimer l’opération ?',
+    'Odstranit transakci?',
+    'Buchung löschen?',
+    '删除交易？'
+  ),
+  'all transactions': (
+    'minden tétel',
+    'toutes les opérations',
+    'všechny transakce',
+    'alle Buchungen',
+    '全部交易'
+  ),
+  'No transactions to show.': (
+    'Nincs megjeleníthető tétel.',
+    'Aucune opération à afficher.',
+    'Žádné transakce k zobrazení.',
+    'Keine Buchungen vorhanden.',
+    '没有可显示的交易。'
+  ),
+  'set budget': (
+    'keret beállítása',
+    'définir un budget',
+    'nastavit rozpočet',
+    'Budget festlegen',
+    '设置预算'
+  ),
+  'edit budget': (
+    'keret szerkesztése',
+    'modifier le budget',
+    'upravit rozpočet',
+    'Budget bearbeiten',
+    '编辑预算'
+  ),
+  'overall budget': (
+    'teljes költségkeret',
+    'budget global',
+    'celkový rozpočet',
+    'Gesamtbudget',
+    '总预算'
+  ),
+  'Set a limit for the month or a spending category.': (
+    'Állíts be keretet a hónapra vagy egy kiadási kategóriára.',
+    'Fixez une limite pour le mois ou une catégorie de dépenses.',
+    'Nastavte limit pro měsíc nebo kategorii výdajů.',
+    'Lege ein Limit für den Monat oder eine Ausgabenkategorie fest.',
+    '为本月或某类支出设定限额。'
+  ),
+  '{spent} of {limit}': (
+    '{spent} / {limit}',
+    '{spent} sur {limit}',
+    '{spent} z {limit}',
+    '{spent} von {limit}',
+    '{spent} / {limit}'
+  ),
+  '{amount} left': (
+    '{amount} maradt',
+    '{amount} restants',
+    'Zbývá {amount}',
+    '{amount} übrig',
+    '剩余 {amount}'
+  ),
+  '{amount} over budget': (
+    '{amount} túllépés',
+    'Budget dépassé de {amount}',
+    'Překročeno o {amount}',
+    '{amount} über dem Budget',
+    '超出预算 {amount}'
+  ),
+  'income and expenses': (
+    'bevételek és kiadások',
+    'revenus et dépenses',
+    'příjmy a výdaje',
+    'Einnahmen und Ausgaben',
+    '收入与支出'
+  ),
+  'spending by category': (
+    'kiadások kategóriánként',
+    'dépenses par catégorie',
+    'výdaje podle kategorie',
+    'Ausgaben nach Kategorie',
+    '按类别统计支出'
+  ),
+  'No expenses this month.': (
+    'Ebben a hónapban nincs kiadás.',
+    'Aucune dépense ce mois-ci.',
+    'Tento měsíc nemá žádné výdaje.',
+    'Keine Ausgaben in diesem Monat.',
+    '本月没有支出。'
+  ),
+  'Could not save finance data.': (
+    'Nem sikerült menteni a pénzügyi adatokat.',
+    'Impossible d’enregistrer les données financières.',
+    'Finanční údaje se nepodařilo uložit.',
+    'Finanzdaten konnten nicht gespeichert werden.',
+    '无法保存财务数据。'
+  ),
+  'Could not open finance data. Tap to retry.': (
+    'Nem sikerült megnyitni a pénzügyi adatokat. Koppints az újrapróbálkozáshoz.',
+    'Impossible d’ouvrir les données financières. Touchez pour réessayer.',
+    'Finanční údaje nelze otevřít. Klepněte pro opakování.',
+    'Finanzdaten konnten nicht geöffnet werden. Zum Wiederholen tippen.',
+    '无法打开财务数据。点击重试。'
+  ),
+  'amount': ('összeg', 'montant', 'částka', 'Betrag', '金额'),
+  'Enter an amount with up to two decimal places.': (
+    'Adj meg egy összeget legfeljebb két tizedesjeggyel.',
+    'Saisissez un montant avec au plus deux décimales.',
+    'Zadejte částku nejvýše se dvěma desetinnými místy.',
+    'Gib einen Betrag mit bis zu zwei Nachkommastellen ein.',
+    '请输入最多两位小数的金额。'
+  ),
+  'choose category': (
+    'kategória kiválasztása',
+    'choisir une catégorie',
+    'vybrat kategorii',
+    'Kategorie auswählen',
+    '选择类别'
+  ),
+  'Enter a category.': (
+    'Adj meg egy kategóriát.',
+    'Saisissez une catégorie.',
+    'Zadejte kategorii.',
+    'Gib eine Kategorie ein.',
+    '请输入类别。'
+  ),
+  'food': ('étel', 'alimentation', 'jídlo', 'Lebensmittel', '餐饮'),
+  'housing': ('lakhatás', 'logement', 'bydlení', 'Wohnen', '住房'),
+  'transport': ('közlekedés', 'transport', 'doprava', 'Verkehr', '交通'),
+  'shopping': ('vásárlás', 'achats', 'nákupy', 'Einkäufe', '购物'),
+  'health': ('egészség', 'santé', 'zdraví', 'Gesundheit', '医疗健康'),
+  'entertainment': ('szórakozás', 'loisirs', 'zábava', 'Freizeit', '娱乐'),
+  'salary': ('fizetés', 'salaire', 'mzda', 'Gehalt', '工资'),
+  'gifts': ('ajándékok', 'cadeaux', 'dárky', 'Geschenke', '礼物'),
+  'other income': (
+    'egyéb bevétel',
+    'autres revenus',
+    'ostatní příjmy',
+    'sonstige Einnahmen',
+    '其他收入'
+  ),
+  'transactions': ('tételek', 'opérations', 'transakce', 'Buchungen', '交易'),
+  'stats': ('statisztika', 'statistiques', 'statistiky', 'Statistik', '统计'),
+  'daily': ('napi nézet', 'par jour', 'denní', 'Täglich', '每日'),
+  'monthly': ('havi', 'mensuel', 'měsíční', 'Monatlich', '每月'),
+  'yearly': ('éves', 'annuel', 'roční', 'Jährlich', '每年'),
+  'total': ('összesen', 'total', 'celkem', 'Gesamt', '合计'),
+  'notes': ('jegyzetek', 'notes', 'poznámky', 'Notizen', '备注'),
+  'accounts': ('számlák', 'comptes', 'účty', 'Konten', '账户'),
+  'account': ('számla', 'compte', 'účet', 'Konto', '账户'),
+  'cash': ('készpénz', 'espèces', 'hotovost', 'Bargeld', '现金'),
+  'bank': ('bankszámla', 'banque', 'banka', 'Bank', '银行账户'),
+  'card': ('kártya', 'carte', 'karta', 'Karte', '银行卡'),
+  'account name': (
+    'számlanév',
+    'nom du compte',
+    'název účtu',
+    'Kontoname',
+    '账户名称'
+  ),
+  'add account': (
+    'számla hozzáadása',
+    'ajouter un compte',
+    'přidat účet',
+    'Konto hinzufügen',
+    '添加账户'
+  ),
+  'edit account': (
+    'számla szerkesztése',
+    'modifier le compte',
+    'upravit účet',
+    'Konto bearbeiten',
+    '编辑账户'
+  ),
+  'assets': ('eszközök', 'actifs', 'aktiva', 'Vermögen', '资产'),
+  'liabilities': ('tartozások', 'dettes', 'závazky', 'Verbindlichkeiten', '负债'),
+  'net worth': (
+    'nettó vagyon',
+    'patrimoine net',
+    'čisté jmění',
+    'Nettovermögen',
+    '净资产'
+  ),
+  'opening balance': (
+    'nyitóegyenleg',
+    'solde initial',
+    'počáteční zůstatek',
+    'Anfangssaldo',
+    '期初余额'
+  ),
+  'negative opening balance': (
+    'negatív nyitóegyenleg',
+    'solde initial négatif',
+    'záporný počáteční zůstatek',
+    'Negativer Anfangssaldo',
+    '负期初余额'
+  ),
+  'transfer': ('átutalás', 'virement', 'převod', 'Umbuchung', '转账'),
+  'transfers': ('átutalások', 'virements', 'převody', 'Umbuchungen', '转账'),
+  'from account': (
+    'forrásszámla',
+    'compte source',
+    'zdrojový účet',
+    'Quellkonto',
+    '转出账户'
+  ),
+  'to account': (
+    'célszámla',
+    'compte destinataire',
+    'cílový účet',
+    'Zielkonto',
+    '转入账户'
+  ),
+  'Choose an account.': (
+    'Válassz számlát.',
+    'Choisissez un compte.',
+    'Vyberte účet.',
+    'Wähle ein Konto.',
+    '请选择账户。'
+  ),
+  'saved transactions': (
+    'mentett tételek',
+    'opérations favorites',
+    'uložené transakce',
+    'Gespeicherte Buchungen',
+    '收藏交易'
+  ),
+  'Star a transaction to reuse it here.': (
+    'Jelölj meg egy tételt csillaggal az újrafelhasználáshoz.',
+    'Ajoutez une opération aux favoris pour la réutiliser ici.',
+    'Označte transakci hvězdičkou, abyste ji zde mohli použít znovu.',
+    'Markiere eine Buchung als Favorit, um sie hier erneut zu verwenden.',
+    '收藏一笔交易即可在此重复使用。'
+  ),
+  'save as favourite': (
+    'mentés kedvencként',
+    'ajouter aux favoris',
+    'uložit do oblíbených',
+    'Als Favorit speichern',
+    '收藏'
+  ),
+  'search transactions': (
+    'tételek keresése',
+    'rechercher des opérations',
+    'hledat transakce',
+    'Buchungen suchen',
+    '搜索交易'
+  ),
+  'filter transactions': (
+    'tételek szűrése',
+    'filtrer les opérations',
+    'filtrovat transakce',
+    'Buchungen filtern',
+    '筛选交易'
+  ),
+  'stats period': (
+    'statisztikai időszak',
+    'période des statistiques',
+    'období statistik',
+    'Statistikzeitraum',
+    '统计周期'
+  ),
+  'income by category': (
+    'bevétel kategóriánként',
+    'revenus par catégorie',
+    'příjmy podle kategorie',
+    'Einnahmen nach Kategorie',
+    '按类别统计收入'
+  ),
+  'No income this month.': (
+    'Ebben a hónapban nincs bevétel.',
+    'Aucun revenu ce mois-ci.',
+    'Tento měsíc nemá žádné příjmy.',
+    'Keine Einnahmen in diesem Monat.',
+    '本月没有收入。'
+  ),
+  'yearly spending': (
+    'éves kiadások',
+    'dépenses annuelles',
+    'roční výdaje',
+    'Jährliche Ausgaben',
+    '年度支出'
+  ),
+  'highest spending': (
+    'legmagasabb kiadás',
+    'dépenses les plus élevées',
+    'nejvyšší výdaje',
+    'Höchste Ausgaben',
+    '最高支出'
+  ),
+  'No expenses this year.': (
+    'Ebben az évben nincs kiadás.',
+    'Aucune dépense cette année.',
+    'Letos nejsou žádné výdaje.',
+    'Keine Ausgaben in diesem Jahr.',
+    '本年没有支出。'
+  ),
+  'balance trend': (
+    'egyenleg alakulása',
+    'évolution du solde',
+    'vývoj zůstatku',
+    'Saldoentwicklung',
+    '余额趋势'
+  ),
+  'categories': ('kategóriák', 'catégories', 'kategorie', 'Kategorien', '类别'),
+  'subcategories': (
+    'alkategóriák',
+    'sous-catégories',
+    'podkategorie',
+    'Unterkategorien',
+    '子类别'
+  ),
+  'parent category': (
+    'főkategória',
+    'catégorie parente',
+    'nadřazená kategorie',
+    'Übergeordnete Kategorie',
+    '父类别'
+  ),
+  'add category': (
+    'kategória hozzáadása',
+    'ajouter une catégorie',
+    'přidat kategorii',
+    'Kategorie hinzufügen',
+    '添加类别'
+  ),
+  'edit category': (
+    'kategória szerkesztése',
+    'modifier la catégorie',
+    'upravit kategorii',
+    'Kategorie bearbeiten',
+    '编辑类别'
+  ),
+  'This category already exists.': (
+    'Ez a kategória már létezik.',
+    'Cette catégorie existe déjà.',
+    'Tato kategorie již existuje.',
+    'Diese Kategorie gibt es bereits.',
+    '该类别已存在。'
+  ),
+  'none': ('nincs', 'aucune', 'žádná', 'Keine', '无'),
+  'hidden': ('rejtett', 'masquée', 'skrytá', 'Ausgeblendet', '已隐藏'),
+  'move up': (
+    'mozgatás feljebb',
+    'déplacer vers le haut',
+    'posunout nahoru',
+    'Nach oben verschieben',
+    '上移'
+  ),
+  'show category': (
+    'kategória megjelenítése',
+    'afficher la catégorie',
+    'zobrazit kategorii',
+    'Kategorie anzeigen',
+    '显示类别'
+  ),
+  'hide category': (
+    'kategória elrejtése',
+    'masquer la catégorie',
+    'skrýt kategorii',
+    'Kategorie ausblenden',
+    '隐藏类别'
+  ),
+  'pets': ('háziállatok', 'animaux', 'domácí mazlíčci', 'Haustiere', '宠物'),
+  'education': ('oktatás', 'éducation', 'vzdělávání', 'Bildung', '教育'),
+  'other': ('egyéb', 'autre', 'ostatní', 'Sonstiges', '其他'),
+  'tags': ('címkék', 'étiquettes', 'štítky', 'Schlagwörter', '标签'),
+  'separate tags with commas': (
+    'vesszővel válaszd el a címkéket',
+    'séparez les étiquettes par des virgules',
+    'oddělte štítky čárkami',
+    'Schlagwörter durch Kommas trennen',
+    '用逗号分隔标签'
+  ),
+  'description': ('leírás', 'description', 'popis', 'Beschreibung', '描述'),
+  'attach receipt': (
+    'nyugta csatolása',
+    'joindre un reçu',
+    'připojit účtenku',
+    'Beleg anhängen',
+    '附加收据'
+  ),
+  'remove receipt': (
+    'nyugta eltávolítása',
+    'retirer le reçu',
+    'odebrat účtenku',
+    'Beleg entfernen',
+    '移除收据'
+  ),
+  'Could not open this receipt photo.': (
+    'Nem sikerült megnyitni ezt a nyugtafotót.',
+    'Impossible d’ouvrir cette photo de reçu.',
+    'Fotografii účtenky nelze otevřít.',
+    'Dieses Belegfoto konnte nicht geöffnet werden.',
+    '无法打开这张收据照片。'
+  ),
+  'calculator': ('számológép', 'calculatrice', 'kalkulačka', 'Rechner', '计算器'),
+  'schedule': ('ütemezés', 'planification', 'plán', 'Zeitplan', '计划'),
+  'once': ('egyszer', 'une fois', 'jednou', 'Einmalig', '一次'),
+  'repeat monthly': (
+    'havi ismétlés',
+    'répéter chaque mois',
+    'opakovat měsíčně',
+    'Monatlich wiederholen',
+    '每月重复'
+  ),
+  'monthly instalments': (
+    'havi részletek',
+    'mensualités',
+    'měsíční splátky',
+    'Monatliche Raten',
+    '按月分期'
+  ),
+  'number of payments': (
+    'fizetések száma',
+    'nombre de paiements',
+    'počet plateb',
+    'Anzahl der Zahlungen',
+    '付款次数'
+  ),
+  'The schedule needs a valid date and a positive amount for each payment.': (
+    'Az ütemezéshez érvényes dátum és fizetésenként pozitív összeg kell.',
+    'Choisissez une date valide et un montant positif pour chaque paiement.',
+    'Pro plán zadejte platné datum a kladnou částku každé platby.',
+    'Der Zeitplan braucht ein gültiges Datum und für jede Zahlung einen positiven Betrag.',
+    '请为计划选择有效日期，并确保每笔付款金额大于零。'
+  ),
+  'account type': (
+    'számlatípus',
+    'type de compte',
+    'typ účtu',
+    'Kontotyp',
+    '账户类型'
+  ),
+  'Expanded the Finance calendar and animated its view switches.': (
+    'Bővült a Pénzügyek naptára, és animált lett a nézetváltás.',
+    'Le calendrier de Finances s’agrandit et les changements de vue sont animés.',
+    'Kalendář Financí je větší a přepínání zobrazení je animované.',
+    'Der Finanzkalender ist größer und Ansichtswechsel sind animiert.',
+    '财务日历已扩展，视图切换新增动画。',
+  ),
+  'Refined Finance navigation, entry controls and chart tabs.': (
+    'Finomodott a Pénzügyek navigációja, beviteli vezérlése és diagramfülei.',
+    'Navigation, saisie et onglets des graphiques améliorés dans Finances.',
+    'Vylepšena navigace, zadávání a karty grafů ve Financích.',
+    'Navigation, Eingabefelder und Diagrammreiter in Finanzen überarbeitet.',
+    '改进了财务导航、录入控件和图表选项卡。',
+  ),
+  'Expanded Finance with accounts, transfers and monthly and yearly charts.': (
+    'A Pénzügyek számlákkal, átutalásokkal, havi és éves diagramokkal bővült.',
+    'Finances propose des comptes, des virements et des graphiques mensuels et annuels.',
+    'Finance mají účty, převody a měsíční i roční grafy.',
+    'Finanzen bietet jetzt Konten, Umbuchungen sowie Monats- und Jahresdiagramme.',
+    '财务新增账户、转账、月度和年度图表。'
+  ),
+};
+
 String? _translation(String language, String text) {
-  final calendar = _calendarTranslations[text];
+  final translated = _financeTranslations[text] ?? _calendarTranslations[text];
   return switch (language) {
-    'hu' => calendar?.$1 ?? _hungarian[text],
-    'fr' => calendar?.$2 ?? _frenchAndCzech[text]?.$1,
-    'cs' => calendar?.$3 ?? _frenchAndCzech[text]?.$2,
-    'de' => calendar?.$4 ?? _germanAndChinese[text]?.$1,
-    'zh' => calendar?.$5 ?? _germanAndChinese[text]?.$2,
+    'hu' => translated?.$1 ?? _hungarian[text],
+    'fr' => translated?.$2 ?? _frenchAndCzech[text]?.$1,
+    'cs' => translated?.$3 ?? _frenchAndCzech[text]?.$2,
+    'de' => translated?.$4 ?? _germanAndChinese[text]?.$1,
+    'zh' => translated?.$5 ?? _germanAndChinese[text]?.$2,
     _ => null,
   };
 }

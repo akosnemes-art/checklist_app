@@ -13,6 +13,7 @@ class _ThemedDayPicker extends StatefulWidget {
     required this.lastDate,
     required this.onChanged,
     this.entryEditor = false,
+    this.mondayFirst = false,
     this.showWeekNumbers = false,
   });
 
@@ -21,6 +22,7 @@ class _ThemedDayPicker extends StatefulWidget {
   final DateTime lastDate;
   final ValueChanged<DateTime> onChanged;
   final bool entryEditor;
+  final bool mondayFirst;
   final bool showWeekNumbers;
 
   @override
@@ -49,7 +51,7 @@ class _ThemedDayPickerState extends State<_ThemedDayPicker> {
         theme.appearance == AppTheme.pixel && !widget.entryEditor;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final firstWeekday =
-        widget.showWeekNumbers ? DateTime.monday : labels.firstDayOfWeekIndex;
+        widget.mondayFirst ? DateTime.monday : labels.firstDayOfWeekIndex;
     final offset = (_month.weekday % 7 - firstWeekday) % 7;
     final last = DateUtils.getDaysInMonth(_month.year, _month.month);
     const weekGutter = 24.0;
@@ -200,7 +202,7 @@ class _ThemedDayPickerState extends State<_ThemedDayPicker> {
         ? style.todayBorder ?? BorderSide(color: theme.colorScheme.primary)
         : BorderSide.none;
     final shape = style.dayShape?.resolve(states) ??
-        (widget.showWeekNumbers && !_usesThemedDayPicker(theme)
+        (widget.mondayFirst && !_usesThemedDayPicker(theme)
             ? CircleBorder(side: todaySide)
             : _copperFrame(theme, RoundedRectangleBorder(side: todaySide)));
     final VoidCallback? select = enabled ? () => widget.onChanged(day) : null;

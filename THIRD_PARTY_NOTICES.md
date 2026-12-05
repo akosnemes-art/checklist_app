@@ -82,3 +82,8 @@ CHECKLIST uses ZXing Core 3.5.4 to decode QR codes offline on Android.
 - Licence: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
 
 Copyright ZXing authors.
+
+### Material Symbols finance icon
+
+The Finance shortcut uses the Material Symbols `finance` glyph by Google,
+licensed under the Apache License, Version 2.0. [Source](https://github.com/google/material-design-icons) · [License](https://www.apache.org/licenses/LICENSE-2.0)

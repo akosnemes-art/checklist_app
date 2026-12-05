@@ -12,8 +12,12 @@ void main() {
       multiLine: true,
     ).firstMatch(pubspec);
     expect(release, isNotNull);
-    expect(checklistVersion,
-        release!.group(1)!.replaceFirst(RegExp(r'-beta$'), 'b'));
+    expect(
+        checklistVersion,
+        release!
+            .group(1)!
+            .replaceFirst(RegExp(r'-beta$'), 'b')
+            .replaceFirst(RegExp(r'-alpha$'), 'a'));
     expect(checklistBuildNumber, release.group(2));
   });
 

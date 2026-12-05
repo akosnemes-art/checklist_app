@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert' show base64Decode, base64Encode;
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data' show Float32List;
@@ -7,14 +8,14 @@ import 'dart:ui' as ui;
 import 'package:camera/camera.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart'
-    show ValueListenable, defaultTargetPlatform, kIsWeb;
+    show ValueListenable, compute, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as image_library;
-import 'package:intl/intl.dart' show DateFormat;
+import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -23,6 +24,7 @@ import 'app_version.dart';
 import 'models/calendar_backup.dart';
 import 'models/calendar_entry.dart';
 import 'models/checklist_project.dart';
+import 'models/finance.dart';
 import 'models/note.dart';
 import 'services/local_store.dart';
 import 'services/note_links.dart';
@@ -35,6 +37,10 @@ part 'appearance_motion.dart';
 part 'credits.dart';
 part 'donation_dialog.dart';
 part 'checklist_calendar.dart';
+part 'finance_workspace.dart';
+part 'finance_forms.dart';
+part 'finance_charts.dart';
+part 'finance_settings.dart';
 part 'calendar_entry_dialog.dart';
 part 'calendar_ranges.dart';
 part 'calendar_colours.dart';
@@ -89,9 +95,15 @@ const _sidebarEntryFadeDuration = Duration(milliseconds: 240);
 const _coverAspectRatio = 16 / 9;
 const _sidebarEntryInset = 10.0;
 const _sidebarContentInsets = EdgeInsets.fromLTRB(18, 0, 14, 0);
+const _sidebarFilterWidth = 50.0;
+const _sidebarShortcutWidth = 36.0;
 const _settingsResizeDuration = Duration(milliseconds: 380);
 const _sidebarEntryMenuSize = 36.0;
 const _buildChanges = <String>[
+  'Expanded the Finance calendar and animated its view switches.',
+  'Refined Finance navigation, entry controls and chart tabs.',
+  'Expanded Finance with accounts, transfers and monthly and yearly charts.',
+  'Added offline Finance, Monday-first months and a week-number switch.',
   'Framed the Donate page and added the Ko-fi logo and email link.',
   'Added a Donate page in Settings with a secure Ko-fi widget.',
   'Started weekly calendars on Monday and added week numbers to calendars and reminders.',
@@ -1717,10 +1729,15 @@ class _ChecklistHomeState extends State<ChecklistHome>
     return notes;
   }
 
+  void _openFinance() => Navigator.of(context).push<void>(
+        MaterialPageRoute(builder: (_) => _FinanceWorkspace(_store)),
+      );
+
   Future<void> _openCalendar() async {
     final saved = await _store.loadCalendarView();
     final position = await _store.loadCalendarPosition();
     final entries = await _store.loadCalendarEntries();
+    final showWeekNumbers = await _store.loadCalendarWeekNumbers();
     if (!mounted) return;
     final result = await Navigator.of(context).push<_CalendarChoice>(
       MaterialPageRoute(
@@ -1729,6 +1746,7 @@ class _ChecklistHomeState extends State<ChecklistHome>
           entries: entries,
           initialDate: position.date,
           initialYearMonths: position.showsMonths,
+          showWeekNumbers: showWeekNumbers,
           initialView: _CalendarView.values.firstWhere(
             (view) => view.name == saved,
             orElse: () => _CalendarView.month,
@@ -1915,11 +1933,14 @@ class _ChecklistHomeState extends State<ChecklistHome>
   }
 
   Future<void> _editProjectReminder(ChecklistProject project) async {
+    final showWeekNumbers = await _store.loadCalendarWeekNumbers();
+    if (!mounted) return;
     final result = await showDialog<_ChecklistReminderResult>(
       context: context,
       builder: (context) => _ChecklistReminderDialog(
         checklistName: project.name,
         initialReminder: project.reminderAt,
+        showWeekNumbers: showWeekNumbers,
       ),
     );
     if (result == null || !mounted) return;
@@ -2941,6 +2962,7 @@ class _ChecklistHomeState extends State<ChecklistHome>
       onChecklistPressed: _openChecklist,
       onNotesPressed: _openNotes,
       onCalendarPressed: _openCalendar,
+      onFinancePressed: _openFinance,
     );
     final sortButton = _AppPopupMenuButton<ProjectSort>(
       popUpAnimationStyle: _cyberpunkMenuMotion(context),
@@ -3086,7 +3108,13 @@ class _ChecklistHomeState extends State<ChecklistHome>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(padding: _sidebarContentInsets, child: wordmark),
+            Padding(
+              padding: _sidebarContentInsets.copyWith(
+                right: _sidebarContentInsets.right -
+                    (_sidebarShortcutWidth - _sidebarFilterWidth / 2),
+              ),
+              child: wordmark,
+            ),
             SizedBox(height: mobile ? 2.5 : 6),
             Expanded(
               child: Padding(
@@ -3115,7 +3143,7 @@ class _ChecklistHomeState extends State<ChecklistHome>
                                 theme,
                                 Container(
                                   key: const ValueKey('sidebar-filter-frame'),
-                                  width: 50,
+                                  width: _sidebarFilterWidth,
                                   decoration: BoxDecoration(
                                     borderRadius: _pastelRadius(theme),
                                     border: _copperRim(
@@ -4437,12 +4465,14 @@ class _BrandWordmark extends StatefulWidget {
     required this.onChecklistPressed,
     required this.onNotesPressed,
     required this.onCalendarPressed,
+    required this.onFinancePressed,
   });
 
   final bool notesActive;
   final VoidCallback onChecklistPressed;
   final VoidCallback onNotesPressed;
   final VoidCallback onCalendarPressed;
+  final VoidCallback onFinancePressed;
 
   @override
   State<_BrandWordmark> createState() => _BrandWordmarkState();
@@ -4636,42 +4666,61 @@ class _BrandWordmarkState extends State<_BrandWordmark>
         ),
       ],
     );
+    Widget shortcut({
+      required Key key,
+      required String label,
+      required VoidCallback onPressed,
+      required Widget icon,
+    }) =>
+        SizedBox(
+          width: _sidebarShortcutWidth,
+          child: IconButton(
+            key: key,
+            tooltip: localizeText(context, label),
+            iconSize: 19,
+            padding: EdgeInsets.zero,
+            style: IconButton.styleFrom(
+              side: BorderSide.none,
+              shape: _pastelShape(theme),
+              backgroundColor: Colors.transparent,
+            ).copyWith(
+              backgroundBuilder: (context, states, child) =>
+                  child ?? const SizedBox.shrink(),
+            ),
+            onPressed: () {
+              final scaffold = Scaffold.of(context);
+              if (scaffold.isDrawerOpen) scaffold.closeDrawer();
+              onPressed();
+            },
+            icon: icon,
+          ),
+        );
     return SizedBox(
       height: milk ? 34 : 28,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
+              alignment: const AlignmentDirectional(-1, .36),
               child: wordmark,
             ),
           ),
-          SizedBox(
-            width: 50,
-            child: IconButton(
-              key: const ValueKey('workspace-calendar-button'),
-              tooltip: localizeText(context, 'calendar'),
-              iconSize: 19,
-              padding: EdgeInsets.zero,
-              style: IconButton.styleFrom(
-                side: BorderSide.none,
-                shape: _pastelShape(theme),
-                backgroundColor: Colors.transparent,
-              ).copyWith(
-                backgroundBuilder: (context, states, child) =>
-                    child ?? const SizedBox.shrink(),
-              ),
-              onPressed: () {
-                final scaffold = Scaffold.of(context);
-                if (scaffold.isDrawerOpen) scaffold.closeDrawer();
-                widget.onCalendarPressed();
-              },
-              icon: theme.isCopper
-                  ? const _CopperGlyph(
-                      child: _AppIcon(Icons.calendar_month_outlined))
-                  : const _AppIcon(Icons.calendar_month_outlined),
-            ),
+          shortcut(
+            key: const ValueKey('workspace-finance-button'),
+            label: 'finance',
+            onPressed: widget.onFinancePressed,
+            icon: const _FinanceIcon(),
+          ),
+          shortcut(
+            key: const ValueKey('workspace-calendar-button'),
+            label: 'calendar',
+            onPressed: widget.onCalendarPressed,
+            icon: theme.isCopper
+                ? const _CopperGlyph(
+                    child: _AppIcon(Icons.calendar_month_outlined))
+                : const _AppIcon(Icons.calendar_month_outlined),
           ),
         ],
       ),
@@ -6149,10 +6198,12 @@ class _ChecklistReminderDialog extends StatefulWidget {
   const _ChecklistReminderDialog({
     required this.checklistName,
     required this.initialReminder,
+    required this.showWeekNumbers,
   });
 
   final String checklistName;
   final DateTime? initialReminder;
+  final bool showWeekNumbers;
 
   @override
   State<_ChecklistReminderDialog> createState() =>
@@ -6242,7 +6293,8 @@ class _ChecklistReminderDialogState extends State<_ChecklistReminderDialog>
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
       onChanged: selectDate,
-      showWeekNumbers: true,
+      mondayFirst: true,
+      showWeekNumbers: widget.showWeekNumbers,
     );
     final dialog = _popupAlert(
       context,

@@ -1,10 +1,12 @@
 part of 'main.dart';
 
 const _donationMessage =
-    'Me and my partner Lydia would love to connect our lives together, but '
-    "I'm living in England and she lives in Australia. The cheapest visa "
-    'costs AU\$12000 and we are both poor so if you like the app please '
-    'consider donating. Thank you kindly! ❤️';
+    'Hi. Its Akos and Lydia here. We are a couple and currently living far '
+    'apart. Akos in England and Lydia is in Australia. For our love to be '
+    'together we have a final problem to tackle which is the partnership visa '
+    'costs. We are not high earners and we are looking for ways to seek founds '
+    'and this is why we are here sharing our talent with you as a well deserved '
+    'thank you for your support!\n💕';
 
 class _DonationDialog extends StatelessWidget {
   const _DonationDialog({required this.onOpenLink});
@@ -50,6 +52,21 @@ class _DonationDialog extends StatelessWidget {
                     builder: (context, size) {
                       final gap =
                           ((size.maxHeight - 465) * .10).clamp(4.0, 30.0);
+                      final message = ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: size.maxHeight *
+                              (appearance == AppTheme.sv ? .35 : .26),
+                        ),
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+                          child: Text(
+                            _donationMessage,
+                            key: const ValueKey('donation-message'),
+                            style: body,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      );
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -78,22 +95,31 @@ class _DonationDialog extends StatelessWidget {
                           ),
                           if (!keyboardVisible) ...[
                             SizedBox(height: gap * .5),
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxHeight: size.maxHeight *
-                                    (appearance == AppTheme.sv ? .35 : .26),
-                              ),
-                              child: SingleChildScrollView(
-                                padding:
-                                    const EdgeInsets.fromLTRB(10, 4, 10, 8),
-                                child: Text(
-                                  _donationMessage,
-                                  key: const ValueKey('donation-message'),
-                                  style: body,
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
+                            if (appearance == AppTheme.sv)
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Center(
+                                    child: CustomPaint(
+                                      key: const ValueKey('donation-hanger'),
+                                      size: const Size(54, 18),
+                                      painter: _DonationHanger(
+                                          theme.colorScheme.outline),
+                                    ),
+                                  ),
+                                  _donationFrame(
+                                    theme,
+                                    key: const ValueKey(
+                                        'donation-message-frame'),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(4),
+                                      child: message,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else
+                              message,
                             SizedBox(height: gap),
                             Center(
                               child: _donationFrame(
@@ -166,6 +192,32 @@ class _DonationDialog extends StatelessWidget {
       ),
     );
   }
+}
+
+class _DonationHanger extends CustomPainter {
+  const _DonationHanger(this.ink);
+
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pin = Offset(size.width / 2, 4);
+    final cord = Path()
+      ..moveTo(2, size.height)
+      ..lineTo(pin.dx, pin.dy)
+      ..lineTo(size.width - 2, size.height);
+    final paint = Paint()..color = ink;
+    canvas.drawPath(
+        cord,
+        paint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2);
+    canvas.drawRect(Rect.fromCenter(center: pin, width: 6, height: 6),
+        paint..style = PaintingStyle.fill);
+  }
+
+  @override
+  bool shouldRepaint(_DonationHanger oldDelegate) => oldDelegate.ink != ink;
 }
 
 Widget _donationFrame(ThemeData theme,

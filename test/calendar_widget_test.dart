@@ -185,7 +185,7 @@ void main() {
     expect(calendarWeekNumber(DateTime(2026, 12, 7)), 50);
   });
 
-  testWidgets('month day badges show ISO weeks even in a Sunday-first locale',
+  testWidgets('month starts on Monday while showing ISO weeks across New Year',
       (tester) async {
     await openCalendar(tester, mobile: true, initialDate: DateTime(2027, 1, 1));
     final sunday = calendarDay(DateTime(2027, 1, 3));
@@ -194,9 +194,43 @@ void main() {
     final newYear = key('calendar-week-number-2027-01-04');
     expect(tester.widget<Text>(oldYear).data, '53');
     expect(tester.widget<Text>(newYear).data, '1');
-    expect(tester.getTopLeft(monday).dy, tester.getTopLeft(sunday).dy);
+    expect(tester.getTopLeft(monday).dy,
+        greaterThan(tester.getTopLeft(sunday).dy));
+    expect(
+        tester.getTopLeft(monday).dx, lessThan(tester.getTopLeft(sunday).dx));
     expect(
         tester.getCenter(oldYear).dx, greaterThan(tester.getCenter(sunday).dx));
+  });
+
+  testWidgets('calendar menu hides week numbers and keeps the preference',
+      (tester) async {
+    await openCalendar(tester, mobile: true, initialDate: DateTime(2027, 1, 4));
+    final badge = key('calendar-week-number-2027-01-04');
+    final toggle = key('calendar-week-numbers');
+    final menu = key('calendar-view-settings');
+    expect(badge, findsOneWidget);
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(badge, findsNothing);
+    expect(await LocalStore().loadCalendarWeekNumbers(), isFalse);
+
+    await tester.tap(key('calendar-view-button'));
+    await tester.pumpAndSettle();
+    await tester.tap(key('calendar-view-week'));
+    await tester.pumpAndSettle();
+    expect(key('calendar-week-2027-01-04'), findsOneWidget);
+    expect(badge, findsNothing);
+    expect(find.textContaining('week 1 ·'), findsNothing);
+
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(badge, findsOneWidget);
+    expect(find.textContaining('week 1 ·'), findsOneWidget);
+    expect(await LocalStore().loadCalendarWeekNumbers(), isTrue);
   });
 
   for (final theme in ['boi', 'pastel', 'cyberpunk']) {
@@ -680,10 +714,9 @@ void main() {
         mobile: true, view: 'year', viewport: const Size(320, 500));
     await tester.tap(key('calendar-year-${now.year}'));
     await tester.pumpAndSettle();
-    final labels =
-        MaterialLocalizations.of(tester.element(key('calendar-workspace')));
     final month = List.generate(12, (i) => i + 1).firstWhere((month) =>
-        DateUtils.firstDayOffset(now.year, month, labels) +
+        DateTime(now.year, month).weekday -
+            DateTime.monday +
             DateUtils.getDaysInMonth(now.year, month) >
         35);
     await tester.tap(key('calendar-month-${now.year}-$month'));
@@ -702,18 +735,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('sidebar calendar aligns with each filter and has no frame',
+  testWidgets('sidebar shortcuts centre over each filter and have no frames',
       (tester) async {
     await openCalendar(tester, mobile: true, navigate: false);
     final button = key('workspace-calendar-button');
+    final finance = key('workspace-finance-button');
     final filter = key('sidebar-filter-frame');
     void check() {
-      expect(tester.getCenter(button).dx, tester.getCenter(filter).dx);
-      final icon = tester.widget<IconButton>(button);
-      expect(icon.style!.side!.resolve({}), BorderSide.none);
-      expect(icon.style!.backgroundColor!.resolve({}), Colors.transparent);
       expect(
-          icon.style!.shape!.resolve({}).runtimeType, RoundedRectangleBorder);
+          tester
+              .getRect(button)
+              .expandToInclude(tester.getRect(finance))
+              .center
+              .dx,
+          tester.getCenter(filter).dx);
+      expect(tester.getCenter(button).dy, tester.getCenter(finance).dy);
+      for (final shortcut in [finance, button]) {
+        final icon = tester.widget<IconButton>(shortcut);
+        expect(icon.style!.side!.resolve({}), BorderSide.none);
+        expect(icon.style!.backgroundColor!.resolve({}), Colors.transparent);
+        expect(
+            icon.style!.shape!.resolve({}).runtimeType, RoundedRectangleBorder);
+      }
     }
 
     check();
@@ -946,9 +989,8 @@ void main() {
   testWidgets('calendar renders four titled, coloured range lanes across days',
       (tester) async {
     final today = DateTime.now();
-    final labels = const DefaultMaterialLocalizations();
     final calendarOffset =
-        DateUtils.firstDayOffset(today.year, today.month, labels);
+        DateTime(today.year, today.month).weekday - DateTime.monday;
     final first = date(1 + (7 - calendarOffset) % 7 + 7);
     final last = DateUtils.addDaysToDate(first, 3);
     const swatch = Color(0xFF0589C3);

@@ -66,7 +66,7 @@ void main() {
     final email = keyed('donation-email');
     final slot = keyed('donation-widget-slot');
     expect(tester.widget<Text>(message).data,
-        "Me and my partner Lydia would love to connect our lives together, but I'm living in England and she lives in Australia. The cheapest visa costs AU\$12000 and we are both poor so if you like the app please consider donating. Thank you kindly! ❤️");
+        'Hi. Its Akos and Lydia here. We are a couple and currently living far apart. Akos in England and Lydia is in Australia. For our love to be together we have a final problem to tackle which is the partnership visa costs. We are not high earners and we are looking for ways to seek founds and this is why we are here sharing our talent with you as a well deserved thank you for your support!\n💕');
     expect(tester.getCenter(logo).dx, tester.getCenter(pageFrame).dx);
     expect(tester.getRect(logoFrame).contains(tester.getTopLeft(logo)), isTrue);
     expect(tester.getTopLeft(message).dy, lessThan(tester.getTopLeft(logo).dy));
@@ -129,12 +129,17 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('settings-donate')));
     await tester.pumpAndSettle();
 
-    for (final key in ['donation-page-frame', 'donation-logo-frame']) {
+    for (final key in [
+      'donation-page-frame',
+      'donation-logo-frame',
+      'donation-message-frame',
+    ]) {
       final frame = tester.widget<DecoratedBox>(find.byKey(ValueKey(key)));
       final decoration = frame.decoration as ShapeDecoration;
       expect((decoration.shape as RoundedRectangleBorder).side,
           const BorderSide(color: Color(0xFF764330), width: 2));
     }
+    expect(find.byKey(const ValueKey('donation-hanger')), findsOneWidget);
     final message =
         tester.widget<Text>(find.byKey(const ValueKey('donation-message')));
     expect(message.style?.fontFamily, 'VT323');
